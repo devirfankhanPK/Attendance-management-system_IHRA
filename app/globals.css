@@ -41,6 +41,7 @@
 @theme {
   --color-text: (var(--color-black));
   --color-foreground: var(--foreground);
+  --color-pompadour: #6b3f4a;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

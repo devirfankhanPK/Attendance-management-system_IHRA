@@ -13,6 +13,7 @@ import {
   parseMonthParam,
   toIsoDate,
 } from "@/lib/attendance/dates";
+import { formatDateWithWeekday } from "@/lib/time";
 import { formatMinutes } from "@/lib/attendance/duration";
 import { MONTHS } from "@/lib/attendance/months";
 import { APPROVER_LABEL } from "@/lib/leave/approval-routing";
@@ -23,7 +24,6 @@ import { getMonthCalendar, makeDayTypeResolver } from "./settings.service";
 import {
   addSalaryDay,
   dayStatusText,
-  ddmmyyyy,
   emptySalaryCounters,
   salaryCells,
   type DayRecord,
@@ -43,7 +43,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 const label = (s: string) => STATUS_LABEL[s] ?? s;
 const mins = (n: number) => (n > 0 ? formatMinutes(n) : "-");
-const fmtDate = (d: Date) => toIsoDate(d);
+const fmtDate = (d: Date) => formatDateWithWeekday(d);
 
 const MAX_ROWS = 5000;
 /** The salary sheet has a row per employee per day: keep one report to a size that opens fast. */
@@ -351,7 +351,7 @@ export async function buildReport(
           addSalaryDay(total, rec);
           rows.push([
             person.employeeCode,
-            ddmmyyyy(d),
+            fmtDate(d),
             person.name,
             person.department.name,
             clockText(rec?.checkIn ?? null),
@@ -387,7 +387,7 @@ export async function buildReport(
         subtitle: `${periodText} · ${scopeText}`,
         column: [
           { label: "Code", weight: 0.7 },
-          { label: "Date", weight: 1.1 },
+          { label: "Date", weight: 1.5 },
           { label: "Name", weight: 2 },
           { label: "Department", weight: 1.5 },
           { label: "In", align: "center", weight: 1 },
@@ -712,7 +712,6 @@ export async function buildReport(
         subtitle: `${target.name} (${target.employeeCode}) · ${target.department.name} · ${rangeText}`,
         column: [
           { label: "Date" },
-          { label: "Day" },
           { label: "In", align: "center" },
           { label: "Out", align: "center" },
           { label: "Worked", align: "right" },
@@ -723,10 +722,6 @@ export async function buildReport(
         ],
         rows: records.map((r) => [
           fmtDate(r.date),
-          r.date.toLocaleDateString("en-GB", {
-            weekday: "short",
-            timeZone: "UTC",
-          }),
           clockText(r.checkIn),
           clockText(r.checkOut),
           r.checkIn && r.checkOut ? mins(r.workingMinutes) : "-",

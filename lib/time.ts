@@ -14,6 +14,30 @@ export function formatMinutesToHours(minutes: number): string {
   return `${hours}h & ${remainingMinutes}m`;
 }
 
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+/** Full date with weekday, e.g. `Sunday 02-2-2022` (UTC calendar date). */
+export function formatDateWithWeekday(date: Date | string | null): string {
+  if (!date) return "-";
+
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "-";
+
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  const month = d.getUTCMonth() + 1;
+  const year = d.getUTCFullYear();
+
+  return `${WEEKDAYS[d.getUTCDay()]} ${day}-${month}-${year}`;
+}
+
 export function formatDateTime(date: Date | string | null) {
   if (!date) return "-";
 

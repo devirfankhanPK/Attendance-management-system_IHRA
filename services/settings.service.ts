@@ -82,7 +82,28 @@ export async function addHoliday(dateText: string, title: string) {
     select: { id: true },
   });
   if (exists) throw new ServiceError("A holiday is already set on this date.");
-  return prisma.holiday.create({ data: { date, title } });
+
+  return prisma.$transaction(async (tx) => {
+    const holiday = await tx.holiday.create({ data: { date, title } });
+
+    // Days already imported or synced may hold an ABSENT / INCOMPLETE /
+    // WEEKEND status from before this holiday existed. Those rows would keep
+    // showing as absence in reports, so correct them now.
+    // Manual HR corrections are left untouched.
+    await tx.attendance.updateMany({
+      where: {
+        date,
+        isManual: false,
+        status: { in: ["ABSENT", "INCOMPLETE", "WEEKEND"] },
+      },
+      data: {
+        status: "HOLIDAY",
+        remarks: `Holiday: ${title}`,
+      },
+    });
+
+    return holiday;
+  });
 }
 
 export async function deleteHoliday(id: string) {

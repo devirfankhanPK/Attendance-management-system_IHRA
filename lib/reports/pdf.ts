@@ -10,6 +10,7 @@ import {
 } from "./branding";
 
 import type { ReportTable } from "./type";
+import { reportRowTone, type ReportRowTone } from "./row-tone";
 
 // A4 landscape, in points
 const PAGE_W = 842;
@@ -23,6 +24,16 @@ const GREEN = rgb(0.086, 0.396, 0.204);
 const LIGHT_GREEN = rgb(0.9, 0.95, 0.91);
 const LIGHT_GRAY = rgb(0.965, 0.965, 0.965);
 const DARK_TEXT = rgb(0.1, 0.1, 0.1);
+
+/** Same status colours as the on-screen report rows. */
+const ROW_COLORS: Record<ReportRowTone, ReturnType<typeof rgb>> = {
+  present: rgb(0.9, 0.95, 0.91),
+  onLeave: rgb(0.859, 0.918, 0.996),
+  shortLeave: rgb(0.996, 0.976, 0.765),
+  halfDay: rgb(0.988, 0.906, 0.953),
+  holiday: rgb(0.941, 0.922, 0.929),
+  weeklyOff: rgb(0.93, 0.93, 0.93),
+};
 
 /**
  * Load the organization logo from the public directory.
@@ -389,35 +400,32 @@ export async function renderReportPdf(
 
     const isSubtotal = subtotal.has(index);
 
-    const isWeeklyOff = row.some(
-      (cell) =>
-        String(cell ?? "").trim().toLowerCase() === "weekly off",
-    );
-
     const isHighlighted = isTotals || isSubtotal;
+
+    const rowTone = isHighlighted ? null : reportRowTone(table, row);
 
     const f = isHighlighted ? bold : font;
 
     // Row background priority:
-    // Weekly Off = Red
     // Subtotal / Total = Green
+    // Attendance status = its status colour
     // Alternate rows = Gray
 
-    if (isWeeklyOff && !isTotals && !isSubtotal) {
-      page.drawRectangle({
-        x: MARGIN,
-        y: y - ROW_H + 6,
-        width: usable,
-        height: ROW_H,
-        color: rgb(1, 0.9, 0.9),
-      });
-    } else if (isHighlighted) {
+    if (isHighlighted) {
       page.drawRectangle({
         x: MARGIN,
         y: y - ROW_H + 6,
         width: usable,
         height: ROW_H,
         color: LIGHT_GREEN,
+      });
+    } else if (rowTone) {
+      page.drawRectangle({
+        x: MARGIN,
+        y: y - ROW_H + 6,
+        width: usable,
+        height: ROW_H,
+        color: ROW_COLORS[rowTone],
       });
     } else if (index % 2 === 1) {
       page.drawRectangle({
