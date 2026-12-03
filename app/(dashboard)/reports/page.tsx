@@ -252,7 +252,9 @@ export default async function ReportsPage({
                           : row.includes("Present")
                             ? "border-t bg-green-100"
                           : row.includes("Half day")
-                            ? "border-t bg-pink-100" */}
+                            ?
+ 			  : row.includes("Absent")
+                            ? "border-t bg-red-300" */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-1">
                 <span className="inline-block h-4 w-4 rounded-full bg-red-200"></span>

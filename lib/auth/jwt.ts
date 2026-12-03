@@ -21,11 +21,19 @@ export async function signSessionToken(userId: string) {
 }
 
 export async function verifySessionToken(token: string) {
-  const key = getKey();
   try {
-    const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
+    const key = getKey();
+
+    const { payload } = await jwtVerify(token, key, {
+      algorithms: ["HS256"],
+    });
+
+    console.log("JWT VALID:", !!payload.sub);
+
     return payload.sub ? { userId: payload.sub } : null;
-  } catch {
+
+  } catch (error) {
+    console.error("JWT VERIFICATION ERROR:", error);
     return null;
   }
 }

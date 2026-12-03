@@ -1,0 +1,32 @@
+
+> my-app@0.1.0 start:all
+> concurrently -k -n web,sync -c green,cyan "next start" "tsx scripts/sync-zkteco.ts"
+
+[sync] Starting uFace800 attendance synchronization...
+[sync] [2026-11-20T10:20:52.329Z] Connecting to 192.168.18.11:4370
+[web] ▲ Next.js 16.4.0
+[web] - Local:         http://localhost:3000
+[web] - Network:       http://192.168.18.3:3000
+[web] ✓ Ready in 196ms
+[web] ✓ Running next.config.ts took 31ms
+[sync] Device information: { userCounts: 26, logCounts: 11663, logCapacity: 100000 }
+[sync] Retrieved 11663 attendance records.
+[sync] Time check (latest punch of user 15): library gave Fri Nov 20 2026 12:08:07 GMT+0500 (Pakistan Standard Time) = 2026-11-20T07:08:07.000Z; saved as office time 2026-11-20T12:08:07.000Z (mode "local"). The saved time should equal the time shown on the device.
+[sync] Sync finished: retrieved=11663, inserted=0, invalid=0
+[sync] uFace800 attendance processing summary: {
+[sync]   rawPunches: 11663,
+[sync]   matchedEmployeeDays: 5907,
+[sync]   processed: 5851,
+[sync]   filledDaysWithoutPunches: 0,
+[sync]   skippedManual: 0,
+[sync]   skippedBeforeJoining: 56,
+[sync]   leaveRowsWritten: 0,
+[sync]   unmatchedDeviceUserIds: [ '27' ]
+[sync] }
+[sync] These device IDs have no Employee.biometricId match. Add the exact IDs in the employee records: 27
+[sync] ^C
+[sync] tsx scripts/sync-zkteco.ts exited with code 3221225786
+--> Sending SIGTERM to other processes..
+[web] ^C
+[web] next start exited with code 3221225786
+^CTerminate batch job (Y/N)? 
