@@ -8,12 +8,15 @@
 
   "sync": "tsx scripts/sync-zkteco.ts",
 
-  "start": "concurrently -k -n web,sync -c green,cyan \"next start\" \"tsx scripts/sync-zkteco.ts\"",
+  "start": "next start",
+  "start:web": "next start",
+  "start:all": "concurrently -k -n web,sync -c green,cyan \"next start\" \"tsx scripts/sync-zkteco.ts\"",
 
   "lint": "eslint",
   "postinstall": "prisma generate",
   "build": "prisma generate && next build"
 },
+
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@graphland/zkteco": "^0.1.0",
@@ -23,7 +26,7 @@
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
-    "concurrently": "^10.1.0",
+    "concurrently": "^10.0.7",
     "dotenv": "^18.0.6",
     "jose": "^6.2.12",
     "lucide-react": "^1.60.0",

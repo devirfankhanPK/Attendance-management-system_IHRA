@@ -245,6 +245,20 @@ export default async function ReportsPage({
               <p className="text-sm text-zinc-500">{table.subtitle}</p>
             </div>
 
+            {/* row.includes("Weekly off")
+                          ? "border-t bg-gray-100"
+                          : row.includes("On leave")
+                            ? "border-t bg-red-100"
+                          : row.includes("Short leave")
+                            ? "border-t bg-yellow-100"
+                          : row.includes("Holiday")
+                            ? "border-t bg-blue-100"
+                          : row.includes("Present")
+                            ? "border-t bg-green-100"
+                          : row.includes("Half day")
+                            ?
+ 			  : row.includes("Absent")
+                            ? "border-t bg-red-300" */}
             <div className="flex items-center justify-between gap-3">
               {REPORT_LEGEND.map((item) => (
                 <div key={item.label} className="flex items-center gap-1">
