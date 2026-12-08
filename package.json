@@ -8,7 +8,7 @@
 
   "sync": "tsx scripts/sync-zkteco.ts",
 
-  "start": "next start",
+   "start": "concurrently -k -n web,sync -c green,cyan \"next start\" \"tsx scripts/sync-zkteco.ts\"",
   "start:web": "next start",
   "start:all": "concurrently -k -n web,sync -c green,cyan \"next start\" \"tsx scripts/sync-zkteco.ts\"",
 
