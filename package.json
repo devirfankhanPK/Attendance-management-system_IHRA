@@ -2,15 +2,17 @@
   "name": "my-app",
   "version": "0.1.0",
   "private": true,
-  "scripts": {
+"scripts": {
   "dev": "concurrently -k -n web,sync -c green,cyan \"next dev\" \"tsx scripts/sync-zkteco.ts\"",
   "dev:web": "next dev",
+
   "sync": "tsx scripts/sync-zkteco.ts",
-  "start": "next start",
+
+  "start": "concurrently -k -n web,sync -c green,cyan \"next start\" \"tsx scripts/sync-zkteco.ts\"",
+
   "lint": "eslint",
   "postinstall": "prisma generate",
-  "build": "prisma generate && next build",
-  "starts":"next dev"
+  "build": "prisma generate && next build"
 },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -21,6 +23,7 @@
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
+    "concurrently": "^10.1.0",
     "dotenv": "^18.0.6",
     "jose": "^6.2.12",
     "lucide-react": "^1.60.0",
