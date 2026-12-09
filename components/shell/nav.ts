@@ -21,14 +21,11 @@ export type NavSection = { title: string; items: NavItem[] };
 
 const P = PERMISSIONS;
 
-/** Menu structure. Items the person has no permission for are removed. */
 export function buildNav(
   can: (...p: Permission[]) => boolean,
   opts: {
     isApprover?: boolean;
-    /** whose data the person may see: decides which attendance views the menu offers */
     scope?: DataScope;
-    /** the account is linked to an employee record */
     hasEmployee?: boolean;
   } = {},
 ): NavSection[] {
@@ -53,7 +50,6 @@ export function buildNav(
               can(P.ATTENDANCE_VIEW, P.ATTENDANCE_VIEW_OWN, P.LEAVES_REQUEST),
           },
           {
-            // managers keep their own personal dashboard next to the department / organization one
             href: "/my-dashboard",
             label: "My dashboard",
             icon: "dashboard",

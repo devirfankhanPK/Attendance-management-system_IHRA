@@ -5,13 +5,11 @@ type DepartmentInput = { name: string; description?: string };
 
 export function listDepartments() {
   return prisma.department.findMany({
-    orderBy: { name: "asc" }, //assending order
+    orderBy: { name: "asc" },
     include: { _count: { select: { employees: true } } },
   });
 }
 
-//insensitive :
-//means compare department names without treating uppercase and lowercase letters as different.
 export async function createDepartment(input: DepartmentInput) {
   const exists = await prisma.department.findFirst({
     where: { name: { equals: input.name, mode: "insensitive" } },
@@ -52,7 +50,6 @@ export async function deleteDepartment(id: string) {
   await prisma.department.delete({ where: { id } });
 }
 
-/** Departments with the DDs who look after them: their own, and additional-charge DDs. */
 export function listDepartmentsWithApprovers() {
   return prisma.department.findMany({
     orderBy: { name: "asc" },
@@ -81,7 +78,6 @@ export function listDepartmentsWithApprovers() {
   });
 }
 
-/** Active employees whose designation is at DD level: the only ones who can hold additional charge. */
 export function listDdEmployees() {
   return prisma.employee.findMany({
     where: { isActive: true, designation: { approvalLevel: "DD" } },
@@ -150,7 +146,6 @@ export async function removeDepartmentCharge(id: string) {
   await prisma.departmentCharge.delete({ where: { id } });
 }
 
-// ---- Acting CEO / Chairman (while the post is vacant) ----
 
 export type ActingLevel = "CEO" | "CHAIRMAN";
 const ACTING_RANK = { STAFF: 0, DD: 1, CEO: 2, CHAIRMAN: 3 } as const;
@@ -174,7 +169,6 @@ export function listActingApprovers() {
   });
 }
 
-/** Active employees at DD level or above: the ones who can step in for a vacant CEO or Chairman. */
 export function listActingCandidates() {
   return prisma.employee.findMany({
     where: {

@@ -27,11 +27,9 @@ import { prisma } from "@/lib/prisma";
 export type MyDay = {
   iso: string;
   day: number;
-  /** attendance status, or WEEKEND / HOLIDAY from the calendar, or "NO_RECORD" */
   status: string;
   tone: DayTone;
   label: string;
-  /** holiday name or remarks, when there is one */
   note: string | null;
   checkIn: Date | null;
   checkOut: Date | null;
@@ -43,7 +41,6 @@ export type MyDay = {
 };
 
 export type MySummary = {
-  /** days with a valid arrival: on time + short leave + half day */
   attended: number;
   present: number;
   shortLeave: number;
@@ -53,7 +50,6 @@ export type MySummary = {
   missingPunch: number;
   weeklyOff: number;
   holidays: number;
-  /** late arrivals (short leave + half day) */
   lateDays: number;
   lateMinutes: number;
   overtimeMinutes: number;
@@ -76,15 +72,11 @@ export type MyDashboardData = {
     department: string;
     designation: string;
   };
-  /** the month of the selected day: drives the calendar and the "selected day" card */
   year: number;
   month: number;
   date: Date;
-  /** the month's own numbers (kept for the calendar and older callers) */
   summary: MySummary;
-  /** the day picked with ?date= */
   selected: MyDay;
-  /** every day of the month, in order */
   days: MyDay[];
   calendar: Record<string, { tone: DayTone; title: string }>;
   series: {
@@ -95,15 +87,9 @@ export type MyDashboardData = {
     leave: number;
     missing: number;
   }[];
-  /**
-   * What the page is filtered to: a month (default), a custom date range or a whole year.
-   * The summary cards, charts and day table all use these period* fields.
-   */
   period: Period;
   periodSummary: MySummary;
-  /** every day of the period, in order, before the status filter */
   periodDays: MyDay[];
-  /** one point per day, or per month when the period is longer than ~2 months */
   periodSeries: MySeriesPoint[];
   status: StatusFilter;
   leaveRequests: {
@@ -143,14 +129,8 @@ const TONE: Record<string, DayTone> = {
   NO_RECORD: "none",
 };
 
-/** Beyond this many days the chart shows one bar per month instead of one per day. */
 const DAILY_CHART_MAX_DAYS = 62;
 
-/**
- * Which day the employee dashboard shows:
- * ?date=YYYY-MM-DD, else the last record in ?month=YYYY-MM, else the employee's own
- * latest record, else today. Only this employee's data is looked at.
- */
 export async function resolveMyDate(
   employeeId: string,
   dateParam?: string,
@@ -178,13 +158,6 @@ export async function resolveMyDate(
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 }
 
-/**
- * Reads ?from= &to= &month= &year= &date= &status= and works out
- *  - `date`:   the selected day (calendar + "selected day" card)
- *  - `period`: a custom range or year, or null for the normal month view
- *  - `status`: the status filter ("ALL" when none)
- * Every page that shows the employee's own attendance calls this.
- */
 export async function resolveMyView(
   employeeId: string,
   sp: PeriodParams & { status?: string },
@@ -193,7 +166,6 @@ export async function resolveMyView(
   const custom = parseCustomPeriod(sp);
 
   if (custom) {
-    // Select the last day that has a record inside the period, else its first day.
     const latest = await prisma.attendance.aggregate({
       _max: { date: true },
       where: { employeeId, date: { gte: custom.start, lte: custom.end } },
@@ -205,7 +177,6 @@ export async function resolveMyView(
   return { date, period: null, status };
 }
 
-/** One entry per calendar day from `start` to `end` (both inclusive). */
 async function buildDays(
   employeeId: string,
   start: Date,
@@ -217,7 +188,6 @@ async function buildDays(
   });
   const rowByDate = new Map(rows.map((r) => [toIsoDate(r.date), r]));
 
-  // The weekly-off days and holidays can differ per month: load each month once.
   const monthKeys: { year: number; month: number }[] = [];
   const seen = new Set<string>();
   for (let d = start; d <= end; d = addDays(d, 1)) {
@@ -254,8 +224,6 @@ async function buildDays(
         ? cal.holidays.find((h) => toIsoDate(h.date) === iso)
         : undefined;
 
-    // A saved record wins (someone who worked on a holiday still shows as present);
-    // without one, the calendar says whether it was a weekly off day or a holiday.
     const status = row
       ? row.status
       : dayType === "HOLIDAY"
@@ -362,7 +330,6 @@ function seriesFor(days: MyDay[]): MySeriesPoint[] {
     });
   }
 
-  // Long period: one bar per month.
   const byMonth = new Map<string, MySeriesPoint>();
   for (const d of days) {
     const key = d.iso.slice(0, 7);
@@ -421,7 +388,6 @@ export async function getMyDashboardData(
     }),
   ]);
 
-  // The user account must be linked to an existing employee.
   if (!employee) return null;
 
   const period = customPeriod ?? monthOf;

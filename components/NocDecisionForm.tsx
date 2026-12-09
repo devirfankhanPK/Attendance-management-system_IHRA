@@ -8,11 +8,9 @@ import Spinner from "./Spinner";
 type Props = {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   id: string;
-  /** the name of the person asking, for the confirmation question */
   who: string;
 };
 
-/** Yes or No on a NOC request, with an optional note kept with the answer. */
 export default function NocDecisionForm({ action, id, who }: Props) {
   const [state, formAction, pending] = useActionState(action, {} as ActionState);
   useActionToast(state, "NOC request updated.");

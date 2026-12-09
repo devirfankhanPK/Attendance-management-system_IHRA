@@ -10,21 +10,18 @@ function requestUsesHttps(requestHeaders: Headers): boolean {
   if (override === "true") return true;
   if (override === "false") return false;
 
-  // Set by reverse proxies that terminate TLS.
   const forwardedProto = requestHeaders
     .get("x-forwarded-proto")
     ?.split(",")[0]
     ?.trim();
   if (forwardedProto) return forwardedProto === "https";
 
-  // Browsers send Origin on the same-origin login POST (http:// or https://).
   const origin = requestHeaders.get("origin");
   if (origin) return origin.startsWith("https://");
 
   const referer = requestHeaders.get("referer");
   if (referer) return referer.startsWith("https://");
 
-  // Last resort: only assume HTTPS in production when nothing indicates otherwise.
   return process.env.NODE_ENV === "production";
 }
 

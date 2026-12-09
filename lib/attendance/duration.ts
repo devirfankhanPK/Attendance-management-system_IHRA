@@ -1,4 +1,3 @@
-/** 435 -> "7h 15m", 0 -> "0m", null/undefined -> "-" */
 export function formatMinutes(minutes: number | null | undefined): string {
   if (minutes === null || minutes === undefined) return "-";
   const h = Math.floor(minutes / 60);

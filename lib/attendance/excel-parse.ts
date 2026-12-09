@@ -1,16 +1,15 @@
 import * as XLSX from "xlsx";
 import { normalizeBiometricId } from "./biometric-id";
 
-/** Fatal problem with the file itself (unreadable, wrong layout). */
 export class ExcelFileError extends Error {}
 
 export type ParsedRow = {
-  rowNumber: number; // real Excel row number
-  biometricId: string; // normalized
+  rowNumber: number;
+  biometricId: string;
   employeeName: string | null;
-  date: Date; // UTC midnight
-  clockIn: string | null; // "HH:mm"
-  clockOut: string | null; // "HH:mm"
+  date: Date;
+  clockIn: string | null;
+  clockOut: string | null;
   absent: boolean | null;
   workTime: string | null;
   attTime: string | null;
@@ -26,7 +25,7 @@ export type ParseIssue = {
 
 export type ParseResult = {
   sheetName: string;
-  totalRows: number; // non-blank data rows
+  totalRows: number;
   rows: ParsedRow[];
   issues: ParseIssue[];
 };
@@ -89,7 +88,6 @@ function parseDate(value: unknown): Date | null {
   }
   if (typeof value === "string") {
     const text = value.trim();
-    // month/day/year (same convention as your original parser)
     let m = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
     if (m) return utcDate(Number(m[3]), Number(m[1]), Number(m[2]));
     m = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -100,7 +98,6 @@ function parseDate(value: unknown): Date | null {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** null = empty cell, undefined = present but unreadable. */
 function parseTime(value: unknown): string | null | undefined {
   if (isEmpty(value)) return null;
   if (value instanceof Date) return `${pad(value.getHours())}:${pad(value.getMinutes())}`;
@@ -108,7 +105,6 @@ function parseTime(value: unknown): string | null | undefined {
   if (typeof value === "number") {
     if (value < 0) return undefined;
     if (value === 0) return null;
-    // Excel stores time as a fraction of a day (0.5 = 12:00)
     const minutes = Math.round((value - Math.floor(value)) * 1440) % 1440;
     return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
   }
@@ -156,7 +152,6 @@ export function parseAttendanceExcel(buffer: Buffer): ParseResult {
   const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
   if (!sheet) throw new ExcelFileError("The Excel file contains no worksheet.");
 
-  // header:1 gives an array of arrays, so array index + 1 = real Excel row number
   const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
     raw: true,
@@ -167,7 +162,6 @@ export function parseAttendanceExcel(buffer: Buffer): ParseResult {
     throw new ExcelFileError(`The sheet has more than ${MAX_ROWS} rows.`);
   }
 
-  // Find the header row (allow title rows above it)
   let headerIndex = -1;
   let cols: Partial<Record<HeaderKey, number>> = {};
   for (let i = 0; i < Math.min(grid.length, 25); i++) {
@@ -198,7 +192,6 @@ export function parseAttendanceExcel(buffer: Buffer): ParseResult {
     const rowNumber = i + 1;
     const at = (key: HeaderKey) => (cols[key] === undefined ? null : (row[cols[key]!] ?? null));
 
-    // Skip rows with no ID, name or date at all (trailing formatting rows)
     if (isEmpty(at("biometricId")) && isEmpty(at("name")) && isEmpty(at("date"))) continue;
     totalRows++;
 

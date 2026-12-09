@@ -11,10 +11,6 @@ import {
 const DAY_MS = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/**
- * Brings the attendance rows of one employee between `from` and `to` in line with their
- * approved leaves. Safe to run again and again. Days after today are written when they arrive.
- */
 export async function syncLeaveToAttendance(
   employeeId: string,
   from: Date,
@@ -65,7 +61,6 @@ export async function syncLeaveToAttendance(
   ]);
   if (!employee || !employee.isActive) return summary;
 
-  // Weekly off days and holidays, per month
   const calendars = new Map<string, { off: number[]; holidays: Set<string> }>();
   const monthKeys = new Set<string>();
   for (let ms = fromMs; ms <= lastMs; ms += DAY_MS) monthKeys.add(iso(ms).slice(0, 7));
@@ -148,7 +143,6 @@ export async function syncLeaveToAttendance(
   if (changes.length) await prisma.$transaction(changes);
 
   if (plan.create.length) {
-    // never replaces a row that appeared in the meantime (the sync may write the same day)
     const result = await prisma.attendance.createMany({
       data: plan.create.map((d) => ({
         employeeId,
@@ -167,11 +161,6 @@ export async function syncLeaveToAttendance(
   return summary;
 }
 
-/**
- * Safety net for the sync: makes sure everyone whose approved leave covers today (or the last
- * few days) is shown as on leave. This is also what puts a leave approved in advance onto the
- * calendar once its first day arrives.
- */
 export async function syncApprovedLeavesToAttendance(sinceDays = 2) {
   const { todayMs } = officeNow();
   const from = todayMs - sinceDays * DAY_MS;

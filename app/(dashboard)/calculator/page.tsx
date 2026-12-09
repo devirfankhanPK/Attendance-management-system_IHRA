@@ -199,7 +199,6 @@ export default function CalculatorPage() {
 
       <div className="relative w-full max-w-5xl grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
 
-        {/* Calculator */}
         <section className="rounded-[32px] border border-white/10 bg-slate-900/80 backdrop-blur-2xl shadow-2xl p-5 sm:p-8">
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
@@ -217,7 +216,6 @@ export default function CalculatorPage() {
             </span>
           </div>
 
-          {/* Display */}
           <div className="rounded-3xl bg-[#080e1d] border border-white/5 p-6 sm:p-8 mb-6 text-right min-w-0">
             <p className="text-sm text-slate-500 h-6">
               {previousValue !== null && operator
@@ -240,7 +238,6 @@ export default function CalculatorPage() {
             </div>
           </div>
 
-          {/* Buttons */}
           <div className="grid grid-cols-4 gap-3">
             {buttons.map((button) => (
               <button
@@ -279,7 +276,6 @@ export default function CalculatorPage() {
           </p>
         </section>
 
-        {/* History */}
         <aside className="rounded-[32px] border border-white/10 bg-slate-900/80 backdrop-blur-2xl shadow-xl p-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2">

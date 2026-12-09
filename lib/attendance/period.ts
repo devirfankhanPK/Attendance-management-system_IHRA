@@ -1,11 +1,3 @@
-// Filters for an employee's own attendance views (/attendance/my and the dashboards).
-//
-//   ?from=YYYY-MM-DD&to=YYYY-MM-DD   a custom date range
-//   ?month=YYYY-MM                   one month
-//   ?year=YYYY                       a whole year
-//   ?status=ABSENT                   only days with this status (any of the above)
-//
-// Pure functions: no database, safe to import from client components.
 import { addDays, monthParam, parseIsoDate, toIsoDate } from "./dates";
 import { MONTHS } from "./months";
 
@@ -13,16 +5,12 @@ export type PeriodKind = "month" | "range" | "year";
 
 export type Period = {
   kind: PeriodKind;
-  /** first day, inclusive (UTC midnight) */
   start: Date;
-  /** last day, inclusive (UTC midnight) */
   end: Date;
   label: string;
-  /** true when a custom range was longer than MAX_RANGE_DAYS and was shortened */
   clamped: boolean;
 };
 
-/** A custom range longer than this is shortened, so one request stays small. */
 export const MAX_RANGE_DAYS = 366;
 
 export const STATUS_FILTERS = [
@@ -44,7 +32,6 @@ export function parseStatusFilter(value: string | undefined): StatusFilter {
   return found ? found.value : "ALL";
 }
 
-/** Does a day with this attendance status belong to the chosen filter? */
 export function matchesStatus(status: string, filter: StatusFilter): boolean {
   if (filter === "ALL") return true;
   if (filter === "LATE") {
@@ -91,7 +78,6 @@ export function rangePeriod(a: Date, b: Date): Period {
   let clamped = false;
   const spanDays = Math.round((end.getTime() - start.getTime()) / 86_400_000);
   if (spanDays + 1 > MAX_RANGE_DAYS) {
-    // keep the most recent part of the range
     start = addDays(end, -(MAX_RANGE_DAYS - 1));
     clamped = true;
   }
@@ -115,11 +101,6 @@ export type PeriodParams = {
   date?: string;
 };
 
-/**
- * The custom period asked for in the URL, or null when the URL asks for nothing
- * special (then the page keeps its normal "month of the selected day" behaviour).
- * A valid from/to range wins over ?year=, and ?year= wins over ?month=.
- */
 export function parseCustomPeriod(sp: PeriodParams): Period | null {
   const from = parseIsoDate(sp.from);
   const to = parseIsoDate(sp.to);
@@ -132,7 +113,6 @@ export function parseCustomPeriod(sp: PeriodParams): Period | null {
   return null;
 }
 
-/** Keeps the status filter when moving to another month / day. */
 export function withStatus(
   query: Record<string, string>,
   status: StatusFilter,
@@ -143,7 +123,6 @@ export function withStatus(
   return text ? `?${text}` : "";
 }
 
-/** The query string that reproduces a period exactly (used for status pills and links). */
 export function periodQuery(period: Period): Record<string, string> {
   switch (period.kind) {
     case "month":

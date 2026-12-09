@@ -14,11 +14,6 @@ import {
 import { Prisma } from "@/lib/generated/prisma/client";
 export const DAILY_PAGE_SIZE = 100;
 
-/**
- * Attendance records for one day, a date range or a month, filtered by department, status and a
- * search text. The DD's own department limit is always applied through `scope`.
- * `counts` ignores the status filter, so the status buttons can show how many days match each.
- */
 
 const attendanceEmployeeSelect = {
   name: true,
@@ -121,7 +116,6 @@ export async function listAttendanceRecords(opts: {
 
 export type RosterRow = {
   key: string;
-  /** the saved attendance record, or null when the employee has none for this day */
   record: {
     id: string;
     checkIn: Date | null;
@@ -131,9 +125,7 @@ export type RosterRow = {
     overtimeMinutes: number;
     remarks: string | null;
   } | null;
-  /** the saved status, or one worked out for an employee without a record */
   status: string;
-  /** text for the Remarks column when there is no saved record */
   note: string | null;
   employee: {
     name: string;
@@ -141,17 +133,10 @@ export type RosterRow = {
     biometricId: string | null;
     department: { name: string };
     designation: { title: string } | null;
-    /** departments this DD also looks after (additional charge) */
     additionalCharges: { department: { name: string } }[];
   };
 };
 
-/**
- * One row for EVERY active employee on one day, whether or not they punched.
- * An employee with a record shows it. One without shows what the day means for them:
- * weekly off, holiday, approved leave, "not in yet" (today, shift still running), absent
- * (the day is over) or "no record" (a day that was never processed, or a future day).
- */
 export async function getDayRoster(opts: {
   date: Date;
   departmentId?: string;
@@ -223,7 +208,6 @@ export async function getDayRoster(opts: {
       }),
       getSettings(),
       getMonthCalendar(opts.date.getUTCFullYear(), opts.date.getUTCMonth() + 1),
-      // was this day processed at all, for anybody in scope?
       prisma.attendance.count({
         where: { date: opts.date, employee: employeeWhereFor(opts.scope) },
       }),

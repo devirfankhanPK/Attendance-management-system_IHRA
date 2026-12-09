@@ -13,20 +13,13 @@ export type PickerEmployee = {
 
 type Props = {
   employees: PickerEmployee[];
-  /** ids selected when the page opens */
   selected: string[];
-  /** name of the form field that carries the ids, separated by commas */
   name?: string;
   max?: number;
 };
 
 const field = "rounded border border-zinc-400 px-3 py-2 text-sm";
 
-/**
- * Choose any employees, from one department or several: search by name or code, narrow the list
- * by department, tick people, or use "Select shown" for everybody in the list. The ticked ids
- * travel in one hidden field, so the report form stays a plain GET form.
- */
 export default function EmployeePicker({
   employees,
   selected,

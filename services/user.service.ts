@@ -34,10 +34,6 @@ export function listRoleOptions() {
   });
 }
 
-/**
- * A user who manages users may only touch accounts whose rights are no stronger than their own.
- * Otherwise they could reset the Admin's password, or demote the Admin, and take over.
- */
 async function assertCanManageAccount(actor: AuthUser, targetUserId: string) {
   const target = await prisma.user.findUnique({
     where: { id: targetUserId },
@@ -69,11 +65,6 @@ async function assertEmailFree(email: string, exceptUserId?: string) {
   }
 }
 
-/**
- * Creates a login that is NOT an employee (Admin, HR or IT staff): no employee record, so it
- * has no attendance or leave of its own and never appears in employee lists. A random one-time
- * password is returned once; the person must change it at first sign-in.
- */
 export async function createUser(
   input: UserCreateInput,
   actor: AuthUser,
@@ -102,7 +93,6 @@ export async function createUser(
   return { name: input.fullName, email: input.email, password };
 }
 
-/** Name and email of a login without an employee record (employees are edited on their own page). */
 export async function updateUserDetails(
   input: UserDetailsInput,
   actor: AuthUser,
@@ -192,7 +182,6 @@ export async function setUserActive(
   return prisma.user.update({ where: { id }, data: { isActive } });
 }
 
-/** New random one-time password; the person must change it at next sign-in. Shown once. */
 export async function resetUserPassword(
   id: string,
   actor: AuthUser,

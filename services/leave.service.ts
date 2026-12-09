@@ -149,11 +149,6 @@ async function assertNoOverlap(
   }
 }
 
-/**
- * Puts the leave's dates into attendance ("On leave"), or takes them out again when it was
- * cancelled. A failure here must not undo the decision that was already saved: the sync
- * repeats this for recent days.
- */
 async function showLeaveInAttendance(employeeId: string, from: Date, to: Date) {
   try {
     await syncLeaveToAttendance(employeeId, from, to);
@@ -162,11 +157,6 @@ async function showLeaveInAttendance(employeeId: string, from: Date, to: Date) {
   }
 }
 
-/**
- * Is there an active login for someone who may decide at this level?
- * Counts the level itself (a DD only inside `departmentId`) and every level above it,
- * because higher levels hold parent rights.
- */
 async function hasActiveApprover(
   level: ApproverLevel,
   opts: { departmentId?: string; excludeEmployeeId: string },
@@ -180,7 +170,6 @@ async function hasActiveApprover(
       OR: [
         {
           designation: { approvalLevel: level },
-          // a DD counts inside their own department and where they hold additional charge
           ...(level === "DD" && opts.departmentId
             ? {
                 OR: [
@@ -197,7 +186,6 @@ async function hasActiveApprover(
         ...(higher.length
           ? [{ designation: { approvalLevel: { in: higher } } }]
           : []),
-        // someone acting as CEO / Chairman while the post is vacant
         { actingApprovals: { some: { level: { in: [level, ...higher] } } } },
       ],
     },
@@ -206,24 +194,16 @@ async function hasActiveApprover(
   return Boolean(found);
 }
 
-/**
- * Says exactly why nobody can approve, so HR knows what to fix.
- * A short request from staff (AD, SO...) needs an active DD, with a login, in the
- * SAME department. Only when there is none does it go to the CEO, so a "no CEO" error
- * usually hides the real problem: the department has no usable DD.
- */
 async function explainMissingApprover(opts: {
   requesterId: string;
   departmentId: string;
   approverLevel: ApproverLevel;
-  /** true when this was a short staff request that looked for a department DD first */
   escalatedFromDd: boolean;
   days: number;
 }): Promise<string> {
   const generic = `No active ${APPROVER_LABEL[opts.approverLevel]} login exists for this request. Set the approval level on the designation and make sure that employee is active. If the post is vacant, an acting ${APPROVER_LABEL[opts.approverLevel]} can be set on the Departments page.`;
 
   if (opts.approverLevel !== "CEO" || !opts.escalatedFromDd) {
-    // e.g. a long request from staff goes straight to the CEO, by rule
     if (opts.approverLevel === "CEO" && opts.days > SHORT_ROUTE_MAX_DAYS) {
       return `This request is ${opts.days} working days. Requests of more than ${SHORT_ROUTE_MAX_DAYS} working days from staff go to the CEO, and no active CEO login exists. ${generic}`;
     }
@@ -292,7 +272,6 @@ type RoutePlan = {
   routeNote: string | null;
 };
 
-/** Decides who must approve, or throws a clear message if nobody can. */
 async function planRoute(
   employee: {
     id: string;
@@ -311,9 +290,6 @@ async function planRoute(
   let routeNote: string | null = null;
 
   if (route.sameDepartment) {
-    // Only a DD of this department may decide a short request. That is the department's own
-    // DD, or a DD of another department who holds additional charge of it (departments
-    // without a DD of their own). If there is nobody, escalate.
     const ownDd = await prisma.employee.findFirst({
       where: {
         id: { not: employee.id },
@@ -364,7 +340,6 @@ export async function createLeaveRequest(
   const end = parseIsoDate(input.endDate);
   if (!start || !end) throw new ServiceError("Invalid date.");
 
-  // HR may file for someone else. Everyone else files for their own record.
   const onBehalf =
     hasPermission(user, PERMISSIONS.LEAVES_MANAGE) && input.employeeId;
   const employeeId = onBehalf ? input.employeeId! : user.employee?.id;
@@ -414,10 +389,8 @@ export async function createLeaveRequest(
     }
   }
 
-  // ---- Who approves?
   const plan = await planRoute(employee, days);
 
-  // The Chairman has nobody above them: an Admin records the leave as approved.
   if (plan === "ADMIN_RECORDS") {
     if (!hasPermission(user, PERMISSIONS.USERS_MANAGE)) {
       throw new ServiceError(
@@ -461,10 +434,6 @@ export async function createLeaveRequest(
   });
 }
 
-/**
- * Old pending requests made before routing existed have no approver and nobody can decide them.
- * This gives each of them a route, using the same rules as a new request.
- */
 export async function rerouteUnroutedRequests() {
   const stuck = await prisma.leaveRequest.findMany({
     where: { status: "PENDING", approverLevel: null },
@@ -528,7 +497,6 @@ export async function decideLeaveRequest(
     );
   }
 
-  // ---- Who may do this?
   const me = getApproverIdentity(user);
   const isDesignatedApprover = canDecideRequest(me, request);
 
@@ -547,12 +515,10 @@ export async function decideLeaveRequest(
 
   let days = request.days;
   if (decision === "APPROVED") {
-    // The calendar may have changed since the request was made: recount and re-check.
     days = await countWorkingDays(request.startDate, request.endDate);
     if (days === 0)
       throw new ServiceError("The request now contains no working days.");
 
-    // A new holiday can move a request across the 3-day line, which changes who approves.
     const wasShort = request.days <= SHORT_ROUTE_MAX_DAYS;
     const isShort = days <= SHORT_ROUTE_MAX_DAYS;
     if (wasShort !== isShort) {
@@ -605,8 +571,6 @@ export async function decideLeaveRequest(
       request.startDate,
       request.endDate,
     );
-    // device-synced days too: approved leave shows as "On leave" on those dates, and a
-    // cancelled leave goes back to Absent
     await showLeaveInAttendance(
       request.employeeId,
       request.startDate,
@@ -627,11 +591,6 @@ const requestInclude = {
   leaveType: { select: { name: true } },
 } as const;
 
-/**
- * Requests waiting for this person to decide: those routed to their own level
- * (a DD only sees their department) and, by parent rights, those routed to any lower level.
- * Empty unless they are DD, CEO or Chairman.
- */
 export async function listPendingForApprover(user: AuthUser) {
   const me = getApproverIdentity(user);
   if (!me || me.level === "STAFF") return [];
@@ -676,7 +635,6 @@ export function listMyLeaveRequests(employeeId: string) {
   });
 }
 
-/** Every request the scope may see, whatever its length, approver or status (not only pending). */
 export function listLeaveRequests(
   status: LeaveRequestStatus | undefined,
   scope: DataScope = { kind: "ALL" },

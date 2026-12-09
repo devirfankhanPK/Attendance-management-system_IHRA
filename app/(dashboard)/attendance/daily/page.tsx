@@ -47,7 +47,6 @@ export default async function DailyAttendancePage({
 }: {
   searchParams: SearchParams;
 }) {
-  // HR, IT Officer, Admin, CEO, Chairman: everyone. DD: their own departments only.
   const { user, scope } = await requireScope();
   const sp = await searchParams;
   const canEdit = hasPermission(user, PERMISSIONS.ATTENDANCE_EDIT);
@@ -77,7 +76,6 @@ export default async function DailyAttendancePage({
   const q = (sp.q ?? "").trim().slice(0, 60);
   const page = parsePage(sp.page);
 
-  // Departments this person may pick from: all of them, or a DD's own (and additional charge).
   const departments = await listDepartments();
   const pickable =
     scope.kind === "ALL"
@@ -91,7 +89,6 @@ export default async function DailyAttendancePage({
       : undefined;
   const showPicker = pickable.length > 1;
 
-  // One normalized row type for both views below.
   type ViewRow = {
     key: string;
     date: Date | null;
@@ -99,7 +96,6 @@ export default async function DailyAttendancePage({
     name: string;
     department: string;
     designation: string | null;
-    /** departments this DD also looks after */
     chargeDepartments: string[];
     checkIn: Date | null;
     checkOut: Date | null;
@@ -116,7 +112,6 @@ export default async function DailyAttendancePage({
   let total: number;
 
   if (range.mode === "day") {
-    // A single day lists EVERY active employee, also those who did not punch.
     const roster = await getDayRoster({
       date: range.start,
       departmentId,
@@ -149,7 +144,6 @@ export default async function DailyAttendancePage({
         recordId: r.record?.id ?? null,
       }));
   } else {
-    // A range or a month lists the saved records of those days.
     const list = await listAttendanceRecords({
       start: range.start,
       end: range.end,
@@ -230,7 +224,6 @@ export default async function DailyAttendancePage({
       </div>
 
       <DailyFilters
-        // remount when the URL changes so the form shows what is applied
         key={`${range.mode}-${toIsoDate(range.start)}-${toIsoDate(range.end)}-${departmentId ?? ""}-${status}-${q}`}
         basePath={BASE}
         mode={range.mode}
@@ -372,15 +365,6 @@ export default async function DailyAttendancePage({
                   <AttendanceStatusBadge status={r.status} />
                 </td>
                 <td className="p-3 text-center">
-                  {/* {r.remarks && (
-                    <p
-                      className={`max-w-xs text-xs ${
-                        r.recordId ? "text-zinc-600" : "italic text-zinc-400"
-                      }`}
-                    >
-                      {r.remarks}
-                    </p>
-                  )} */}
                   {canEdit && r.recordId && (
                     <Link
                       href={`/attendance/records/${r.recordId}/edit`}

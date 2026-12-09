@@ -7,16 +7,14 @@ import { DAILY_STATUS_OPTIONS, type DailyMode } from "@/lib/attendance/daily-fil
 type Props = {
   basePath: string;
   mode: DailyMode;
-  date: string; // YYYY-MM-DD
+  date: string;
   from: string;
   to: string;
-  month: string; // YYYY-MM
+  month: string;
   department: string;
   status: string;
   q: string;
-  /** departments the person may pick from; empty = fixed department shown as text */
   departments: { id: string; name: string }[];
-  /** shown instead of the picker when the person sees one department only */
   fixedDepartment?: string;
   allDepartmentsLabel?: string;
 };
@@ -24,10 +22,6 @@ type Props = {
 const field = "block rounded border border-zinc-400 px-3 py-2 text-sm";
 const labelCls = "text-xs font-medium text-zinc-600";
 
-/**
- * One GET form: choose a single date, a date range or a month, plus department, status and a
- * search. Only the inputs of the chosen mode are rendered, so only those reach the URL.
- */
 export default function DailyFilters({
   basePath,
   mode: initialMode,

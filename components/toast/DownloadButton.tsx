@@ -7,10 +7,8 @@ import { downloadWithToast } from "./download-with-toast";
 type Props = {
   href: string;
   label: React.ReactNode;
-  /** used as the fallback file name and in the success toast */
   name: string;
   className?: string;
-  /** for tests and assistive technology */
   ariaLabel?: string;
 };
 

@@ -1,9 +1,3 @@
-// Day-by-day rows for the salary attendance sheet. Pure functions, no database.
-// The counting rules are the same as the monthly summary, so the totals of this sheet
-// always equal the monthly attendance report for the same period:
-//   - a day counts as a working day when it has a record that is not Weekly off or Holiday
-//   - Missing punch is counted on its own (HR decides how it is paid)
-//   - late, overtime and worked minutes are summed as saved on the record
 
 export type DayRecord = {
   status: string;
@@ -38,7 +32,6 @@ export const emptySalaryCounters = (): SalaryCounters => ({
   workedMinutes: 0,
 });
 
-/** Adds one day to the counters. A day without a record adds nothing. */
 export function addSalaryDay(c: SalaryCounters, rec: DayRecord | null): void {
   if (!rec) return;
   if (rec.status !== "WEEKEND" && rec.status !== "HOLIDAY") c.working++;
@@ -67,7 +60,6 @@ export function addSalaryDay(c: SalaryCounters, rec: DayRecord | null): void {
   c.workedMinutes += rec.workingMinutes;
 }
 
-/** The ten number columns, in the order of the sheet: working days ... worked. */
 export function salaryCells(
   c: SalaryCounters,
   minutes: (n: number) => string,
@@ -86,13 +78,11 @@ export function salaryCells(
   ];
 }
 
-/** dd/mm/yyyy from a UTC-midnight date, as HR writes it. */
 export function ddmmyyyy(d: Date): string {
   const iso = d.toISOString().slice(0, 10);
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 }
 
-/** What the Status column says for a day. */
 export function dayStatusText(
   rec: DayRecord | null,
   dayType: "WORKING" | "WEEKEND" | "HOLIDAY",

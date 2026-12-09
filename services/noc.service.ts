@@ -21,12 +21,10 @@ import {
 } from "@/lib/noc/flow";
 import { inspectNocFile } from "@/lib/noc/file";
 
-/** A person may have this many open requests (waiting or approved but not issued) at a time. */
 const MAX_OPEN_REQUESTS = 5;
 
 const userCanIssue = (user: AuthUser) => canIssueNoc(user.role.permissions);
 
-/** An active DD with a login in this department, or one who holds additional charge of it. */
 async function findDepartmentDd(requesterId: string, departmentId: string) {
   return prisma.employee.findFirst({
     where: {
@@ -43,7 +41,6 @@ async function findDepartmentDd(requesterId: string, departmentId: string) {
   });
 }
 
-/** Is there an active CEO / Chairman (or acting CEO) login who could answer? */
 async function hasFinalApprover(level: NocApproverLevel, excludeId: string) {
   const levels = [level, ...levelsAbove(level as ApproverLevel)];
   const found = await prisma.employee.findFirst({
@@ -135,7 +132,6 @@ const requestInclude = {
   },
 } satisfies Prisma.NocRequestInclude;
 
-/** Names of the people who decided, looked up once for a list of requests. */
 async function decisionNames<
   T extends {
     ddDecidedById: string | null;
@@ -174,7 +170,6 @@ export async function listMyNocRequests(employeeId: string) {
   return decisionNames(rows);
 }
 
-/** Requests waiting for this person's yes / no, by level (parent rights included). */
 function pendingWhere(me: ApproverIdentity): Prisma.NocRequestWhereInput {
   const or: Prisma.NocRequestWhereInput[] = [];
   if (me.level === "DD") {
@@ -186,7 +181,7 @@ function pendingWhere(me: ApproverIdentity): Prisma.NocRequestWhereInput {
     });
   }
   if (me.level === "CEO" || me.level === "CHAIRMAN") {
-    or.push({ status: "PENDING_DD" }); // the CEO can answer at the DD step too
+    or.push({ status: "PENDING_DD" });
   }
   if (me.level === "CEO") {
     or.push({ status: "PENDING_FINAL", approverLevel: "CEO" });
@@ -219,7 +214,6 @@ export function countNocAwaitingIssue() {
   return prisma.nocRequest.count({ where: { status: "APPROVED" } });
 }
 
-/** HR / Admin: every request, newest first, optionally one status. */
 export async function listNocForIssuers(user: AuthUser, status?: NocStatus) {
   if (!userCanIssue(user)) throw new ServiceError("You cannot view all NOC requests.");
   const rows = await prisma.nocRequest.findMany({
@@ -269,7 +263,6 @@ export async function decideNocRequest(
   const now = new Date();
   const { next } = check;
 
-  // updateMany with the old status: if two people decide at once, only the first one wins
   const result = await prisma.nocRequest.updateMany({
     where: { id, status: request.status },
     data: {
@@ -290,7 +283,6 @@ export async function decideNocRequest(
   }
 }
 
-/** HR / Admin upload the NOC document. Uploading again replaces the file. */
 export async function issueNoc(user: AuthUser, id: string, file: File) {
   if (!userCanIssue(user)) throw new ServiceError("You cannot issue NOC documents.");
   const request = await prisma.nocRequest.findUnique({
@@ -336,10 +328,6 @@ export async function issueNoc(user: AuthUser, id: string, file: File) {
   ]);
 }
 
-/**
- * The document, for the person it was issued to, or for HR / Admin. Anyone else gets null.
- * The employee can download only once the NOC is issued.
- */
 export async function getNocDocumentFor(user: AuthUser, id: string) {
   const request = await prisma.nocRequest.findUnique({
     where: { id },

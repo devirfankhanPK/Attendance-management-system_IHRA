@@ -22,7 +22,6 @@ export const REPORT_ROW_CLASS: Record<ReportRowTone, string> = {
   onLeave: "bg-blue-100",
   shortLeave: "bg-yellow-100",
   halfDay: "bg-pink-100",
-  // Pompadour is a dusty plum; a light tint keeps the row readable.
   holiday: "bg-pompadour/10",
   weeklyOff: "bg-gray-100",
 };
@@ -40,10 +39,6 @@ export const REPORT_LEGEND: {
   { label: "Weekly Off", tone: "weeklyOff", dotClass: "bg-gray-200" },
 ];
 
-/**
- * Read the row's Status column instead of searching every cell, so a name or
- * remark containing "leave" cannot colour the wrong row.
- */
 export function reportRowTone(
   table: Pick<ReportTable, "column">,
   row: readonly string[],

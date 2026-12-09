@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { ToastContainer, toast } from "react-toastify";
 
-/** One place for the look and timing of every notification in the app. */
 const OPTIONS = {
   position: "top-right",
   autoClose: 3500,
@@ -22,10 +21,6 @@ export function notifyError(message: string) {
   toast.error(message, OPTIONS);
 }
 
-/**
- * For operations that end in a full page load (logout): the ToastContainer is recreated on
- * the next page, so the message is parked in the session until the new container mounts.
- */
 const FLASH_KEY = "ihra-toast";
 
 export function queueToast(
@@ -35,7 +30,6 @@ export function queueToast(
   try {
     sessionStorage.setItem(FLASH_KEY, JSON.stringify({ message, kind }));
   } catch {
-    // Storage can be disabled; the operation itself still succeeded.
   }
 }
 
@@ -52,7 +46,6 @@ export default function Toaster() {
       if (kind === "error") notifyError(message);
       else notifySuccess(message);
     } catch {
-      // Ignore a corrupt or unavailable flash message.
     }
   }, []);
 

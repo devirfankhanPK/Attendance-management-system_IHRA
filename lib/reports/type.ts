@@ -93,7 +93,6 @@ export type ReportTable = {
   column: ReportColumn[];
   rows: string[][];
   totals?: string[];
-  /** indexes of rows that are subtotals (shown bold and shaded) */
   subtotalRows?: number[];
   notes?: string[];
 };
@@ -106,7 +105,6 @@ export type ReportParams = {
   month?: string;
   department?: string;
   employee?: string;
-  /** several employees, ids separated by commas (any departments inside the person's scope) */
   employees?: string;
   status?: string;
 };

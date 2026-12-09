@@ -11,15 +11,8 @@ import {
 } from "@/lib/sync/health";
 
 export type SyncHealthProps = {
-  /** the heartbeat row, or null when the sync script never reported */
   row: SyncRow | null;
-  /** the server's time when the page was built, so the first paint matches the server */
   serverNow: number;
-  /**
-   * Whether the device sync actually runs on this deployment. False on a hosted copy (Vercel)
-   * that only reads a database synced elsewhere: there is no device to reach, so a stale
-   * heartbeat is expected and must not be reported as a failure.
-   */
   live: boolean;
 };
 
@@ -30,7 +23,6 @@ const DOT: Record<SyncState, string> = {
   never: "bg-zinc-400",
 };
 
-/** Keeps "5 min ago" current, and asks the server for a fresh heartbeat every two minutes. */
 function useSyncHealth({ row, serverNow }: SyncHealthProps) {
   const router = useRouter();
   const [now, setNow] = useState(serverNow);
@@ -40,7 +32,7 @@ function useSyncHealth({ row, serverNow }: SyncHealthProps) {
     const timer = window.setInterval(() => {
       setNow(Date.now());
       ticks += 1;
-      if (ticks % 4 === 0) router.refresh(); // every 4 x 30 s
+      if (ticks % 4 === 0) router.refresh();
     }, 30_000);
     return () => window.clearInterval(timer);
   }, [router]);
@@ -48,11 +40,9 @@ function useSyncHealth({ row, serverNow }: SyncHealthProps) {
   return evaluateSyncHealth(row, now);
 }
 
-/** Small status pill for the header: a coloured dot and how long ago the device was last read. */
 export function SyncHealthBadge(props: SyncHealthProps) {
   const health = useSyncHealth(props);
 
-  // Hosted copy: the device is not reachable from here, so only report the age of the data.
   if (!props.live) {
     const text =
       health.minutesSince === null
@@ -99,12 +89,9 @@ export function SyncHealthBadge(props: SyncHealthProps) {
   );
 }
 
-/** A red bar across the page when the sync has stopped: new punches are not arriving. */
 export function SyncHealthBanner(props: SyncHealthProps) {
   const health = useSyncHealth(props);
 
-  // Hosted copy: never call it "stopped" (nothing here is supposed to reach the device).
-  // A calm line at the top says which data is on screen; fresh data needs no message at all.
   if (!props.live) {
     if (health.state === "ok") return null;
     return (

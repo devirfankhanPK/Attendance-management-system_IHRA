@@ -2,7 +2,6 @@
 
 import { notifyError, notifySuccess } from "./Toaster";
 
-/** Filename from the server's Content-Disposition header, when it has one. */
 function fileNameFrom(response: Response, fallback: string) {
   const value = response.headers.get("content-disposition") ?? "";
   const match = value.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
@@ -14,10 +13,6 @@ function fileNameFrom(response: Response, fallback: string) {
   }
 }
 
-/**
- * Downloads use fetch instead of a plain link so a failed export can be reported: an <a> to an
- * API error just replaces the page with JSON and gives the user no explanation.
- */
 export async function downloadWithToast(
   url: string,
   label: string,

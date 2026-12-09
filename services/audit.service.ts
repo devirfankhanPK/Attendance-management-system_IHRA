@@ -6,40 +6,29 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 export type AuditActor = { id: string | null; name: string };
 
 export type AuditInput = {
-  /** machine name, e.g. "settings.update" */
   action: string;
-  /** what was changed, e.g. "AttendanceSettings" */
   entity: string;
   entityId?: string | null;
-  /** one readable sentence for the log list */
   summary: string;
   before?: unknown;
   after?: unknown;
-  /** defaults to the signed-in user; pass it when the caller already has it */
   actor?: AuditActor;
 };
 
-/** The signed-in person, or "System" when there is no request (a background script). */
 async function currentActor(): Promise<AuditActor> {
   try {
     const user = await getCurrentUser();
     if (user) return { id: user.id, name: user.fullName };
   } catch {
-    // no request context: getSession() cannot read cookies
   }
   return { id: null, name: "System" };
 }
 
-/** JSON-safe copy, so Dates and Prisma rows can be stored. */
 function jsonValue(value: unknown): Prisma.InputJsonValue | undefined {
   if (value === undefined) return undefined;
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
-/**
- * Writes one audit entry. Best-effort: a failed log must never break the change the
- * person asked for, so the error is logged and swallowed.
- */
 export async function recordAudit(input: AuditInput): Promise<void> {
   try {
     const actor = input.actor ?? (await currentActor());
@@ -102,7 +91,6 @@ export async function listAuditLogs(filters: AuditFilters) {
   };
 }
 
-/** The distinct entities and actions, for the filter dropdowns. */
 export async function listAuditFacets() {
   const [entities, actions] = await Promise.all([
     prisma.auditLog.findMany({

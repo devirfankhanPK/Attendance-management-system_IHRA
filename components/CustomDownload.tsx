@@ -6,17 +6,13 @@ import { notifyError } from "@/components/toast/Toaster";
 import Spinner from "@/components/Spinner";
 
 type Props = {
-  /** the report's own query string (type, month, department, employees ...), without format */
   baseQuery: string;
-  /** the report's column headings, in order */
   columns: string[];
-  /** remembers the last choice for this kind of report in this browser */
   storageKey: string;
 };
 
 type Format = "pdf" | "csv";
 
-/** The headings ticked last time on this browser, or everything when there is nothing saved. */
 function loadSelection(storageKey: string, columns: string[]): boolean[] {
   const all = columns.map(() => true);
   if (typeof window === "undefined") return all;
@@ -32,10 +28,6 @@ function loadSelection(storageKey: string, columns: string[]): boolean[] {
   }
 }
 
-/**
- * "Customized download": opens a small panel to tick the columns wanted, pick PDF or CSV, and
- * download only those columns. The report itself and its filters are not changed.
- */
 export default function CustomDownload({ baseQuery, columns, storageKey }: Props) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<boolean[]>(() =>
@@ -56,7 +48,6 @@ export default function CustomDownload({ baseQuery, columns, storageKey }: Props
     }
     const query = new URLSearchParams(baseQuery);
     query.set("format", format);
-    // every column ticked = the normal download
     if (count < columns.length) {
       query.set(
         "columns",
@@ -69,7 +60,6 @@ export default function CustomDownload({ baseQuery, columns, storageKey }: Props
         JSON.stringify(columns.filter((_, i) => selected[i])),
       );
     } catch {
-      // saving the choice is a convenience only
     }
     void downloadWithToast(`/api/reports?${query.toString()}`, "Report", setDownloading);
   };

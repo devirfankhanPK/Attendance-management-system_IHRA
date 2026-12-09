@@ -33,9 +33,7 @@ type Status = ImportSummary["status"];
 
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
-/* ---------- Employee matching ---------- */
 
-// normalized biometric ID -> employeeId, or null when two employees share it
 type EmployeeIndex = Map<string, string | null>;
 
 async function buildEmployeeIndex(): Promise<EmployeeIndex> {
@@ -86,7 +84,6 @@ function statusFor(successful: number, failed: number): Status {
   return failed > 0 ? "COMPLETED_WITH_ERRORS" : "COMPLETED";
 }
 
-/* ---------- Import ---------- */
 
 export async function importAttendanceFile(p: {
   buffer: Buffer;
@@ -95,7 +92,6 @@ export async function importAttendanceFile(p: {
   year: number;
   userId: string;
 }): Promise<ImportSummary> {
-  // Duplicate-file check
   const fileHash = createHash("sha256").update(p.buffer).digest("hex");
   const previous = await prisma.importBatch.findFirst({
     where: { fileHash, status: { in: ["COMPLETED", "COMPLETED_WITH_ERRORS"] } },
@@ -107,7 +103,6 @@ export async function importAttendanceFile(p: {
     );
   }
 
-  // Excel data extraction
   let parsed;
   try {
     parsed = parseAttendanceExcel(p.buffer);
@@ -119,7 +114,6 @@ export async function importAttendanceFile(p: {
     throw new ServiceError("No data rows were found in the file.");
   }
 
-  // Employee matching + row validation
   const index = await buildEmployeeIndex();
   const monthStart = Date.UTC(p.year, p.month - 1, 1);
   const monthEnd = Date.UTC(p.year, p.month, 1);
@@ -217,7 +211,6 @@ export async function importAttendanceFile(p: {
     .replace(/[\u0000-\u001f]/g, "")
     .slice(0, 255);
 
-  // Save everything atomically
   const batchId = await prisma.$transaction(async (tx) => {
     const batch = await tx.importBatch.create({
       data: {
@@ -278,7 +271,6 @@ export async function importAttendanceFile(p: {
   };
 }
 
-/* ---------- Re-match (after adding missing employees) ---------- */
 
 export async function rematchBatch(batchId: string) {
   const batch = await prisma.importBatch.findUnique({
@@ -377,7 +369,6 @@ export async function rematchBatch(batchId: string) {
   return { newlyMatched };
 }
 
-/* ---------- Queries ---------- */
 
 export function listImportBatches() {
   return prisma.importBatch.findMany({

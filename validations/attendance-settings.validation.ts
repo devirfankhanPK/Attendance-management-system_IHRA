@@ -4,7 +4,6 @@ import { toMinutes } from "@/lib/attendance/attendance-rules";
 const time = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use 24-hour time such as 08:00");
-// A time that may be left empty: empty means "rule off" and is stored as null.
 const optionalTime = z.preprocess(
   (v) => (v === "" || v === undefined ? null : v),
   time.nullable(),

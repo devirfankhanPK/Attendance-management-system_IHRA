@@ -3,15 +3,11 @@ export type BarSeries = { name: string; color: string; values: number[] };
 type Props = {
   labels: string[];
   series: BarSeries[];
-  /** Bars drawn as a faint stub (for example weekly off days). */
   muted?: boolean[];
   mutedTitle?: string[];
-  /** Colour for a muted bar, for example holidays. Without one it stays the grey stub. */
   mutedColor?: (string | undefined)[];
   height?: number;
-  /** Show every n-th label on the x axis. */
   labelEvery?: number;
-  /** Dashed vertical line drawn after bar index `after`. */
   marker?: { after: number; label: string };
   ariaLabel: string;
 };
@@ -26,7 +22,6 @@ function niceScale(maxValue: number, ticks = 4) {
   return { max: Math.ceil(maxValue / step) * step, step };
 }
 
-/** Stacked bar chart as plain SVG. Works on the server, in print and in PDF export. */
 export default function BarChart({
   labels,
   series,
@@ -85,26 +80,10 @@ export default function BarChart({
 
       {labels.map((label, i) => {
         const x = m.l + i * band + (band - barW) / 2;
-        // if (muted?.[i]) {
-        //   const color = mutedColor?.[i];
 
-        //   return (
-        //     <rect
-        //       key={i}
-        //       x={x}
-        //       y={m.t}
-        //       width={barW}
-        //       height={plotH}
-        //       fill={color ?? "#cbd5e1"}
-        //       rx={1}
-        //     >
-        //       <title>{`${label}: ${mutedTitle?.[i] ?? "No attendance expected"}`}</title>
-        //     </rect>
-        //   );
-        // }
         if (muted?.[i]) {
           const color = mutedColor?.[i];
-          const stub = color ? 15 : 15; // a coloured stub is a little taller so it can be seen
+          const stub = color ? 15 : 15;
           return (
             <rect
               key={i}

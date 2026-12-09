@@ -39,6 +39,5 @@ export async function correctAttendanceAction(
   revalidatePath("/attendance/review");
   revalidatePath("/attendance/daily");
   revalidatePath("/attendance/monthly");
-  // Return instead of redirecting: the form shows the success toast, then navigates.
   return { ok: true, message: "Attendance corrected." };
 }

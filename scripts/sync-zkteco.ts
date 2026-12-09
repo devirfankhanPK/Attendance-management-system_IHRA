@@ -17,9 +17,6 @@ const DEVICE_IP = process.env.ZK_DEVICE_IP;
 const DEVICE_PORT = Number(process.env.ZK_DEVICE_PORT ?? 4370);
 const COMM_KEY = Number(process.env.ZK_COMM_KEY ?? 0);
 const POLL_INTERVAL_MS = Number(process.env.ZK_POLL_INTERVAL_MS ?? 60_000);
-// "local" (default): the device library builds each punch time from local parts, in this
-// computer's time zone. Use ZK_TIME_MODE=utc only if the first record printed at startup
-// shows the device's wall-clock time with a trailing Z.
 const TIME_MODE = parseDeviceTimeMode(process.env.ZK_TIME_MODE);
 
 if (!DEVICE_IP) {
@@ -46,10 +43,8 @@ function normalizeRecord(record: DeviceRecord) {
     return null;
   }
 
-  // Preserve the original SDK timestamp for stable deduplication.
   const originalRecordTime = rawRecordTime.toISOString();
 
-  // Convert the timestamp to the application's office-clock convention.
   const punchedAt = toOfficeClock(rawRecordTime, TIME_MODE);
 
   const sourceKey = createHash("sha256")
@@ -100,7 +95,6 @@ async function syncOnce() {
     const records = (await client.getAttendances()) as DeviceRecord[];
     console.log(`Retrieved ${records.length} attendance records.`);
 
-    // Printed once so the time handling can be checked against the device screen.
     if (!timeChecked && records.length > 0) {
       const last = records[records.length - 1];
       const raw = new Date(last.recordTime);
@@ -140,13 +134,9 @@ async function syncOnce() {
         `inserted=${inserted}, invalid=${invalid}`,
     );
 
-    // Full history once after startup, then only the last two days on every poll. Running it
-    // every time (not only when new punches arrive) lets a day close by itself after the shift
-    // ends: employees who never punched become Absent, and a lone check-in turns into Missing punch.
     await processDevicePunches(attendanceInitialized ? { sinceDays: 2 } : {});
     attendanceInitialized = true;
 
-    // Tell the web app this round succeeded (drives the header status badge).
     await recordSyncSuccess(
       DEVICE_ID,
       records.length,
@@ -175,7 +165,6 @@ async function poll() {
     await syncOnce();
   } catch (error) {
     console.error("uFace800 sync failed:", error);
-    // Record the failure so the badge turns amber/red with the real reason.
     try {
       await recordSyncFailure(
         DEVICE_ID,

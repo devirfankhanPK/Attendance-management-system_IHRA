@@ -5,7 +5,6 @@ import type { AuthUser } from "@/lib/auth/authorization";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { RoleInput } from "@/validations/role.validation";
 
-/** The Admin role always holds every permission, so nobody can lock themselves out. */
 export const ADMIN_ROLE = "ADMIN";
 
 export function listRoles() {
@@ -15,10 +14,6 @@ export function listRoles() {
   });
 }
 
-/**
- * Nobody can hand out a right they do not hold themselves. Without this, a person who may
- * manage users or roles could make a role stronger than their own and use it for themselves.
- */
 export function assertCanGrant(actor: AuthUser, permissions: readonly string[]) {
   const missing = permissions.filter((p) => !actor.role.permissions.includes(p));
   if (missing.length > 0) {
@@ -70,13 +65,11 @@ export async function updateRole(
   }
   await assertNameFree(input.name, id);
 
-  // Only newly added rights are checked: removing rights is always allowed.
   assertCanGrant(
     actor,
     input.permissions.filter((p) => !role.permissions.includes(p)),
   );
 
-  // Do not let an admin remove their own way back in.
   if (actor.role.id === id) {
     for (const keep of [PERMISSIONS.ROLES_MANAGE, PERMISSIONS.USERS_MANAGE]) {
       if (role.permissions.includes(keep) && !input.permissions.includes(keep)) {

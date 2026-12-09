@@ -5,27 +5,19 @@ import { useState } from "react";
 import { STATUS_FILTERS, type PeriodKind } from "@/lib/attendance/period";
 
 type Props = {
-  /** page the filter form submits to, e.g. /attendance/my */
   basePath: string;
-  /** what the page is currently showing */
   kind: PeriodKind;
-  month: string; // YYYY-MM
+  month: string;
   year: number;
-  from: string; // YYYY-MM-DD
-  to: string; // YYYY-MM-DD
+  from: string;
+  to: string;
   status: string;
-  /** hide the status picker where it makes no sense */
   showStatus?: boolean;
 };
 
 const field = "block rounded border px-3 py-2 custom-input";
 const labelCls = "text-sm font-medium";
 
-/**
- * One GET form: pick Month, Date range or Whole year, and optionally a status
- * (for example Absent). Only the inputs of the chosen mode are rendered,
- * so only those end up in the URL.
- */
 export default function PeriodFilters({
   basePath,
   kind,

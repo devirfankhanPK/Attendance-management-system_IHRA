@@ -27,7 +27,6 @@ export async function listEmployees(
 
   if (filters.textSearch) {
     const textSearch = filters.textSearch;
-    //OR means employee can match if any one of these conditions is true.
     where.OR = [
       { name: { contains: textSearch, mode: "insensitive" } },
       { employeeCode: { contains: textSearch, mode: "insensitive" } },
@@ -35,8 +34,6 @@ export async function listEmployees(
       { biometricId: { contains: textSearch } },
     ];
   }
-  // The department filter is applied inside employeeWhereFor, which keeps a DD
-  // within their own departments.
   if (filters.status === "active") where.isActive = true;
   if (filters.status === "inactive") where.isActive = false;
 
@@ -102,7 +99,6 @@ async function assertUnique(input: EmployeeInput, excludeId?: string) {
   throw new ServiceError("This email is already in use.");
 }
 
-/** The login email is the employee's email, so it must not belong to another account. */
 async function assertLoginEmailFree(email: string, exceptUserId?: string) {
   const clash = await prisma.user.findUnique({
     where: { email },
@@ -151,7 +147,6 @@ function toData(input: EmployeeInput) {
     name: input.name,
     email: input.email,
     phoneNumber: input.phoneNumber ?? null,
-    // Stored as UTC midnight so the date never shifts with server timezone.
     joiningDate: input.joiningDate
       ? new Date(`${input.joiningDate}T00:00:00.000Z`)
       : null,
@@ -160,12 +155,6 @@ function toData(input: EmployeeInput) {
   };
 }
 
-/**
- * Creates the employee and, in the same transaction, their login:
- * email = employee email, role EMPLOYEE, a random one-time password,
- * and a forced password change at first sign-in.
- * The password is returned once so HR can hand it over; only its hash is stored.
- */
 export async function createEmployee(
   input: EmployeeInput,
 ): Promise<{ employeeId: string; login: IssuedLogin }> {
@@ -201,7 +190,6 @@ export async function createEmployee(
   };
 }
 
-/** Updates the employee and keeps their login (name, email, active status) in step. */
 export async function updateEmployee(id: string, input: EmployeeInput) {
   await assertUnique(input, id);
   await assertReferences(input);
@@ -237,16 +225,11 @@ export async function setEmployeeActive(id: string, isActive: boolean) {
       where: { id },
       data: { isActive },
     });
-    // A deactivated employee can no longer sign in; reactivating restores the login.
     await tx.user.updateMany({ where: { employeeId: id }, data: { isActive } });
     return updated;
   });
 }
 
-/**
- * Hard-deletes an employee together with their login and all of their history.
- * Everything runs in one transaction, so a failure leaves the employee intact.
- */
 export async function deleteEmployee(id: string) {
   const employee = await prisma.employee.findUnique({
     where: { id },
@@ -255,13 +238,10 @@ export async function deleteEmployee(id: string) {
   if (!employee) throw new ServiceError("Employee not found.");
 
   return prisma.$transaction(async (tx) => {
-    // Delete the login first; otherwise Employee -> User would only null employeeId.
     if (employee.user) {
       await tx.user.delete({ where: { id: employee.user.id } });
     }
 
-    // Required relations must go before the employee. The rest cascade, but deleting
-    // them explicitly keeps the order obvious and independent of schema defaults.
     await tx.nocRequest.deleteMany({ where: { employeeId: id } });
     await tx.leaveRequest.deleteMany({ where: { employeeId: id } });
     await tx.shortLeave.deleteMany({ where: { employeeId: id } });
@@ -275,11 +255,6 @@ export async function deleteEmployee(id: string) {
   });
 }
 
-/**
- * Gives the employee a new random one-time password and forces a change at next sign-in.
- * Also creates the login if the employee has none yet (employees added before auto-login).
- * Use this for lost passwords, and later for "send login details by email".
- */
 export async function resetEmployeeLogin(
   employeeId: string,
 ): Promise<IssuedLogin> {

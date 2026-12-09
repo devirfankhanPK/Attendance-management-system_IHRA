@@ -48,7 +48,6 @@ export async function processDevicePunches(
     }),
   ]);
 
-  // "005" on the device and "5" on the employee are the same person (as in the Excel import).
   const employeeByDeviceId = new Map<string, (typeof employees)[number]>();
   for (const employee of employees) {
     const key = normalizeBiometricId(employee.biometricId);
@@ -76,9 +75,6 @@ export async function processDevicePunches(
     firstPunchMs = Math.min(firstPunchMs, Date.parse(`${dateIso}T00:00:00.000Z`));
   }
 
-  // Days to fill: from the start of the range up to the last day that is over.
-  // Recent mode always covers its whole window (so a day without any punch still closes);
-  // full mode starts at the first punch in the log.
   const rangeStartMs = since ? since.getTime() : firstPunchMs;
   const lastClosedMs = nowMinutes >= cfg.shiftEnd ? todayMs : todayMs - DAY_MS;
   if (!Number.isFinite(rangeStartMs)) {
@@ -87,7 +83,6 @@ export async function processDevicePunches(
   const rangeStart = new Date(rangeStartMs);
   const rangeEnd = new Date(todayMs);
 
-  // Calendar (weekly off days and holidays) for each month in the range
   const calendars = new Map<string, { off: number[]; holidays: Set<string> }>();
   const dayTypeOf = async (date: Date): Promise<DayType> => {
     const key = iso(date).slice(0, 7);
@@ -145,7 +140,6 @@ export async function processDevicePunches(
   let skippedManual = 0;
   let skippedBeforeJoining = 0;
 
-  // ---- 1. employee-days that have punches
   const upserts = [];
   for (const group of groups.values()) {
     const date = new Date(`${group.dateIso}T00:00:00.000Z`);
@@ -204,7 +198,6 @@ export async function processDevicePunches(
     await prisma.$transaction(upserts.slice(i, i + 100));
   }
 
-  // ---- 2. days that are over, with no row yet: absent / on leave / weekly off / holiday
   let filled = 0;
   const activeEmployees = employees.filter((e) => e.isActive);
   const fillRows = [];
@@ -236,13 +229,11 @@ export async function processDevicePunches(
   for (let i = 0; i < fillRows.length; i += 500) {
     const result = await prisma.attendance.createMany({
       data: fillRows.slice(i, i + 500),
-      skipDuplicates: true, // never replaces a row that already exists
+      skipDuplicates: true,
     });
     filled += result.count;
   }
 
-  // ---- 3. approved leave: also turns Absent / Missing punch rows into "On leave" and starts a
-  //         leave that was approved in advance once its first day arrives
   const leaveSync = await syncApprovedLeavesToAttendance(options.sinceDays ?? 2);
 
   const summary = {

@@ -24,7 +24,6 @@ const WEEKDAYS = [
   "Saturday",
 ] as const;
 
-/** Full date with weekday, e.g. `Sunday 02-2-2022` (UTC calendar date). */
 export function formatDateWithWeekday(date: Date | string | null): string {
   if (!date) return "-";
 

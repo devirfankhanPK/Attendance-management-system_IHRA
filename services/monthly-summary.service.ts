@@ -42,7 +42,6 @@ const emptyCounters = (): Counters => ({
   shortLeaveApprovedMinutes: 0,
 });
 
-/** Computed live from the daily records, so it always includes HR corrections. */
 export async function getMonthlySummary(
   year: number,
   month: number,
@@ -54,7 +53,7 @@ export async function getMonthlySummary(
   const records = await prisma.attendance.findMany({
     where: {
       date: { gte: start, lt: end },
-      employee: employeeFilter, // always applied, so a DD never sees outside their departments
+      employee: employeeFilter,
     },
     select: {
       employeeId: true,
@@ -100,7 +99,7 @@ export async function getMonthlySummary(
     where: {
       status: "APPROVED",
       date: { gte: start, lt: end },
-      employee: employeeFilter, // always applied, so a DD never sees outside their departments
+      employee: employeeFilter,
     },
     select: { employeeId: true, durationMinutes: true },
   });

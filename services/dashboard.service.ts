@@ -83,19 +83,15 @@ export type DayTone = "good" | "fair" | "poor" | "off" | "holiday" | "none";
 export type SeriesPoint = {
   iso: string;
   day: number;
-  /** x-axis text: the day number, "12 Oct", or a month name for long periods */
   label: string;
-  /** hover text for days off */
   title?: string;
   isOff: boolean;
-  /** a holiday (as opposed to a weekly off day): drawn in the holiday colour */
   isHoliday: boolean;
   present: number;
   late: number;
   absent: number;
   missing: number;
   leave: number;
-  /** employees with no punch yet, only ever set on today's point */
   notInYet: number;
 };
 
@@ -121,14 +117,12 @@ export type DashboardData = {
   date: Date;
   year: number;
   month: number;
-  /** what the charts and totals cover: a month (default), a date range or a year */
   period: Period;
   dayType: "WORKING" | "WEEKEND" | "HOLIDAY";
   holidayName: string | null;
   hasDayData: boolean;
   totalEmployees: number;
   newThisMonth: number;
-  /** active employees with no punch yet today (shift still running) */
   notInYet: number;
   day: DayCounts;
   series: SeriesPoint[];
@@ -150,9 +144,7 @@ export type DashboardData = {
   }[];
   monthTotals: DayCounts;
   attention: {
-    /** missing punches in the selected month / period */
     missingPunches: number;
-    /** missing punches on the selected day only */
     missingPunchesDay: number;
     pendingLeaves: number;
     pendingShortLeaves: number;
@@ -178,11 +170,6 @@ export type DashboardData = {
   activity: ActivityItem[];
 };
 
-// Determines which day the dashboard displays:
-// 1. Explicit ?date= parameter.
-// 2. Latest attendance date in ?month=.
-// 3. Latest attendance date available to this scope.
-// 4. Today if no attendance exists.
 export async function resolveDashboardDate(
   dateParam?: string,
   monthParam?: string,
@@ -222,10 +209,6 @@ export async function resolveDashboardDate(
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 }
 
-/**
- * Reads ?from= &to= &year= (a custom period) as well as ?date= and ?month=.
- * `period` is null for the normal month view.
- */
 export async function resolveDashboardView(
   sp: PeriodParams,
   scope: DataScope = { kind: "ALL" },
@@ -247,7 +230,6 @@ export async function resolveDashboardView(
   };
 }
 
-/** Chart points for a custom period: one per day, or one per month when it is long. */
 function buildPeriodSeries(
   period: Period,
   perDay: Map<string, DayCounts>,
@@ -335,7 +317,6 @@ const PRIORITY: Record<string, number> = {
   HOLIDAY: 6,
 };
 
-/** The weekly-off days and holidays of every month a period touches, loaded once each. */
 async function loadCalendars(period: Period) {
   const keys: { year: number; month: number }[] = [];
   const seen = new Set<string>();
@@ -363,11 +344,9 @@ export async function getDashboardData(
   const employee = employeeWhereFor(scope);
 
   const { start, end } = monthRange(year, month);
-  // The charts and totals follow this period; the calendar and day table stay on the month.
   const period = customPeriod ?? monthPeriod(year, month);
-  const periodEnd = addDays(period.end, 1); // exclusive
+  const periodEnd = addDays(period.end, 1);
 
-  // Load settings, calendar, and dashboard queries together.
   const [
     settings,
     calendar,
@@ -389,7 +368,6 @@ export async function getDashboardData(
     getSettings(),
     getMonthCalendar(year, month),
 
-    // Active employees visible within this scope.
     prisma.employee.count({
       where: {
         isActive: true,
@@ -397,7 +375,6 @@ export async function getDashboardData(
       },
     }),
 
-    // Employees who joined during the selected month.
     prisma.employee.count({
       where: {
         isActive: true,
@@ -406,7 +383,6 @@ export async function getDashboardData(
       },
     }),
 
-    // Attendance records for the selected month.
     prisma.attendance.findMany({
       where: {
         date: { gte: start, lt: end },
@@ -426,7 +402,6 @@ export async function getDashboardData(
       },
     }),
 
-    // Attendance records for the selected day.
     prisma.attendance.findMany({
       where: {
         date,
@@ -445,7 +420,6 @@ export async function getDashboardData(
       },
     }),
 
-    // Missing punches visible within this scope, in the selected month / period.
     prisma.attendance.count({
       where: {
         status: "INCOMPLETE",
@@ -455,7 +429,6 @@ export async function getDashboardData(
       },
     }),
 
-    // Missing punches on the selected day only.
     prisma.attendance.count({
       where: {
         status: "INCOMPLETE",
@@ -479,7 +452,6 @@ export async function getDashboardData(
       },
     }),
 
-    // System-level import statistics are optional.
     includeSystem
       ? prisma.importBatch.count({
           where: {
@@ -495,7 +467,6 @@ export async function getDashboardData(
         })
       : Promise.resolve(0),
 
-    // Recent leave requests for employees in this scope.
     prisma.leaveRequest.findMany({
       where: { employee },
       orderBy: { createdAt: "desc" },
@@ -526,7 +497,6 @@ export async function getDashboardData(
         })
       : Promise.resolve(null),
 
-    // A custom range or year: its own attendance records and month calendars.
     customPeriod
       ? prisma.attendance.findMany({
           where: {
@@ -554,20 +524,14 @@ export async function getDashboardData(
 
   const periodRows = customRows ?? monthRows;
 
-  // Determine working days, weekends, and holidays.
   const dayTypeOf = makeDayTypeResolver(calendar);
 
-  // "Not in yet" employees today: a working day, the shift still running, no
-  // attendance record yet, and no approved leave covering today. Used by the
-  // card (when the selected day is today) and by today's bar in the chart.
   const { todayMs, minutes } = officeNow();
   const todayDate = new Date(todayMs);
   const todayIsoStr = toIsoDate(todayDate);
   const todayInPeriod = todayDate >= period.start && todayDate <= period.end;
   let notInYet = 0;
   if (todayInPeriod && minutes < toMinutes(settings.shiftEnd)) {
-    // Today's own calendar: the loaded month in the month view, otherwise the
-    // month calendars of the custom period.
     const todayCal =
       customPeriod && customCalendars
         ? (customCalendars.get(
@@ -594,22 +558,18 @@ export async function getDashboardData(
     }
   }
 
-  // Attendance statistics for each day.
   const perDay = new Map<string, DayCounts>();
 
-  // Attendance statistics grouped by department.
   const perDept = new Map<string, { attended: number; expected: number }>();
 
-  const monthTotals = emptyCounts(); // totals for the whole period
+  const monthTotals = emptyCounts();
   const periodPerDay = new Map<string, DayCounts>();
 
-  // Starting point for the check-in time chart.
   const histStart = Math.max(
     0,
     Math.floor((toMinutes(settings.shiftStart) - 60) / 15) * 15,
   );
 
-  // Sixteen 15-minute intervals, plus early and late bins.
   const binCount = 16;
   const histCounts = new Array<number>(binCount + 2).fill(0);
 
@@ -618,7 +578,6 @@ export async function getDashboardData(
       ? 0
       : Math.min(binCount + 1, Math.floor((minutes - histStart) / 15) + 1);
 
-  // The selected month drives the calendar.
   for (const record of monthRows) {
     const iso = toIsoDate(record.date);
     const counts = perDay.get(iso) ?? emptyCounts();
@@ -626,7 +585,6 @@ export async function getDashboardData(
     perDay.set(iso, counts);
   }
 
-  // The period drives the totals, the department rates and the arrival histogram.
   for (const record of periodRows) {
     const iso = toIsoDate(record.date);
 
@@ -655,7 +613,6 @@ export async function getDashboardData(
       perDept.set(departmentName, department);
     }
 
-    // Include attended records in the check-in histogram.
     if (record.checkIn && ATTENDED.has(record.status)) {
       const minutes =
         record.checkIn.getUTCHours() * 60 + record.checkIn.getUTCMinutes();
@@ -664,7 +621,6 @@ export async function getDashboardData(
     }
   }
 
-  // Map holiday dates to their titles.
   const holidayByIso = new Map(
     calendar.holidays.map((holiday) => [
       toIsoDate(holiday.date),
@@ -677,7 +633,6 @@ export async function getDashboardData(
   const series: SeriesPoint[] = [];
   const calendarOut: DashboardData["calendar"] = {};
 
-  // Build the daily chart and calendar.
   for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber++) {
     const currentDate = new Date(Date.UTC(year, month - 1, dayNumber));
 
@@ -728,7 +683,6 @@ export async function getDashboardData(
     }
   }
 
-  // Histogram labels.
   const hh = (minutes: number) =>
     `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(
       minutes % 60,
@@ -748,7 +702,6 @@ export async function getDashboardData(
 
   const histTotal = histCounts.reduce((total, count) => total + count, 0);
 
-  // Selected day's attendance table.
   const todayAll: TodayRow[] = dayRows
     .map((record) => ({
       id: record.id,
@@ -771,7 +724,6 @@ export async function getDashboardData(
     addStatus(day, record.status);
   }
 
-  // Department attendance rates.
   const departments = [...perDept.entries()]
     .map(([name, value]) => ({
       name,
@@ -784,7 +736,6 @@ export async function getDashboardData(
     }))
     .sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1));
 
-  // Only load system activity when authorized by the caller.
   const activity = includeSystem ? await getRecentActivity() : [];
 
   return {
@@ -840,9 +791,6 @@ export async function getDashboardData(
   };
 }
 
-/* -------------------------------------------------------
-   Recent activity
-   ------------------------------------------------------- */
 
 async function getRecentActivity(): Promise<ActivityItem[]> {
   const [batches, decidedLeaves, newEmployees, corrections] = await Promise.all(
@@ -984,16 +932,11 @@ async function getRecentActivity(): Promise<ActivityItem[]> {
   return items.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 6);
 }
 
-/* -------------------------------------------------------
-   Application shell notifications
-   ------------------------------------------------------- */
 
 export async function getShellData(want: {
   missingPunches: boolean;
   leaves: boolean;
-  /** Leave requests waiting for this person to approve. */
   approvals?: number;
-  /** NOC requests waiting for this person to approve or issue. */
   nocApprovals?: number;
   imports: boolean;
 }) {
@@ -1007,7 +950,6 @@ export async function getShellData(want: {
         })
       : Promise.resolve(0),
 
-    // Full-day leave approvals are counted separately.
     Promise.resolve(0),
 
     want.leaves

@@ -9,7 +9,6 @@ import {
 const level = (l: Parameters<typeof route>[0], d: number) =>
   route(l, d).approverLevel;
 
-// Routing
 assert.equal(level("STAFF", 1), "DD");
 assert.equal(level("STAFF", 3), "DD");
 assert.equal(level("STAFF", 4), "CEO");
@@ -23,7 +22,6 @@ assert.equal(level("CHAIRMAN", 1), null);
 assert.deepEqual(levelsAbove("DD"), ["CEO", "CHAIRMAN"]);
 assert.deepEqual(levelsAbove("CHAIRMAN"), []);
 
-// Who may decide
 const ddReq = {
   employeeId: "e1",
   approverLevel: "DD" as const,
@@ -36,26 +34,25 @@ assert.equal(
 assert.equal(
   can({ employeeId: "x", departmentId: "d2", level: "DD" }, ddReq),
   false,
-); // DD of another department
+);
 assert.equal(
   can({ employeeId: "e1", departmentId: "d1", level: "DD" }, ddReq),
   false,
-); // own request
+);
 assert.equal(
   can({ employeeId: "x", departmentId: "d9", level: "CEO" }, ddReq),
   true,
-); // parent rights
+);
 assert.equal(
   can({ employeeId: "x", departmentId: "d9", level: "CHAIRMAN" }, ddReq),
   true,
-); // parent rights
+);
 assert.equal(
   can({ employeeId: "x", departmentId: "d1", level: "STAFF" }, ddReq),
   false,
 );
 assert.equal(can(null, ddReq), false);
 
-// Additional charge: a DD of another department decides for departments they also look after
 assert.equal(
   can(
     {
@@ -79,7 +76,7 @@ assert.equal(
     ddReq,
   ),
   false,
-); // charge of some other department does not help
+);
 assert.equal(
   can(
     {
@@ -91,7 +88,7 @@ assert.equal(
     ddReq,
   ),
   false,
-); // still never their own request
+);
 
 const ceoReq = {
   employeeId: "e1",
@@ -105,7 +102,7 @@ assert.equal(
 assert.equal(
   can({ employeeId: "x", departmentId: "d1", level: "DD" }, ceoReq),
   false,
-); // DD cannot go upwards
+);
 assert.equal(
   can({ employeeId: "x", departmentId: "d1", level: "CHAIRMAN" }, ceoReq),
   true,
@@ -113,7 +110,7 @@ assert.equal(
 assert.equal(
   can({ employeeId: "e1", departmentId: "d1", level: "CEO" }, ceoReq),
   false,
-); // CEO cannot approve own
+);
 
 const chReq = {
   employeeId: "e1",
@@ -123,13 +120,12 @@ const chReq = {
 assert.equal(
   can({ employeeId: "x", departmentId: "d1", level: "CEO" }, chReq),
   false,
-); // CEO cannot go upwards
+);
 assert.equal(
   can({ employeeId: "x", departmentId: "d1", level: "CHAIRMAN" }, chReq),
   true,
 );
 
-// Old requests with no route can be decided by nobody
 assert.equal(
   can(
     { employeeId: "x", departmentId: "d1", level: "CHAIRMAN" },
@@ -138,7 +134,6 @@ assert.equal(
   false,
 );
 
-// Acting CEO: the effective level is the higher of designation and acting level
 assert.equal(highestLevel(["DD", "CEO"]), "CEO");
 assert.equal(highestLevel(["STAFF"]), "STAFF");
 assert.equal(highestLevel(["CEO", "DD", "STAFF"]), "CEO");
@@ -147,7 +142,6 @@ const actingCeoReq = {
   approverLevel: "CEO" as const,
   approverDepartmentId: null,
 };
-// a DD acting as CEO (effective level CEO) decides CEO-level and DD-level requests, never their own
 assert.equal(
   can({ employeeId: "x", departmentId: "d2", level: "CEO" }, actingCeoReq),
   true,
@@ -160,7 +154,6 @@ assert.equal(
   can({ employeeId: "e9", departmentId: "d2", level: "CEO" }, actingCeoReq),
   false,
 );
-// a plain DD still cannot decide CEO-level requests
 assert.equal(
   can({ employeeId: "x", departmentId: "d2", level: "DD" }, actingCeoReq),
   false,

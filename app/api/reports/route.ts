@@ -7,8 +7,6 @@ import { buildReport } from "@/services/report.service";
 import { parseReportParams } from "@/lib/reports/type";
 import { parseColumnList, selectColumns } from "@/lib/reports/columns";
 
-// GET /api/reports?type=monthly&month=2026-06&department=...&format=pdf|csv
-// Optional: &columns=0,2,5 keeps only those columns (by position), for the customized download.
 export async function GET(request: Request) {
   const auth = await apiAuth();
   if (!auth.ok) return auth.response;
@@ -24,10 +22,8 @@ export async function GET(request: Request) {
   const format = url.searchParams.get("format") === "csv" ? "csv" : "pdf";
 
   try {
-    // the scope is applied inside buildReport, so a DD only ever gets their own department
     const full = await buildReport(params, scope);
 
-    // Customized download: only the ticked columns, in the report's own order.
     const picked = parseColumnList(
       url.searchParams.get("columns"),
       full.column.length,

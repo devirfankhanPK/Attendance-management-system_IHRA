@@ -46,7 +46,6 @@ const mins = (n: number) => (n > 0 ? formatMinutes(n) : "-");
 const fmtDate = (d: Date) => formatDateWithWeekday(d);
 
 const MAX_ROWS = 5000;
-/** The salary sheet has a row per employee per day: keep one report to a size that opens fast. */
 const MAX_SALARY_ROWS = 8000;
 const MAX_RANGE_DAYS = 366;
 
@@ -64,7 +63,6 @@ export function listReportEmployees(scope: DataScope) {
   });
 }
 
-/** The employee ids in ?employee= and ?employees=a,b,c: tidy, unique and not too many. */
 function parseEmployeeIds(params: ReportParams): string[] {
   const raw = [
     ...(params.employees ? params.employees.split(",") : []),
@@ -84,7 +82,6 @@ export async function buildReport(
     throw new ServiceError("You do not have access to reports.");
   }
 
-  // A DD's own department is always applied; the department filter only narrows "ALL".
   const employee = employeeWhereFor(scope, params.department);
   const latest =
     (await getLatestAttendanceDate()) ??
@@ -138,7 +135,6 @@ export async function buildReport(
   } as const;
 
   switch (params.type) {
-    // ------------------------------------------------------------------ daily
     case "daily": {
       const date = parseIsoDate(params.date) ?? latest;
       const records = await prisma.attendance.findMany({
@@ -183,7 +179,6 @@ export async function buildReport(
       };
     }
 
-    // ---------------------------------------------------------------- monthly
     case "monthly": {
       const { rows, totals } = await getMonthlySummary(
         period.year,
@@ -227,13 +222,11 @@ export async function buildReport(
       };
     }
 
-    // ----------------------------------------------------------------- salary
     case "salary": {
-      // The period: From/To when given, otherwise the chosen month.
       const rangeFrom = parseIsoDate(params.from);
       const rangeTo = parseIsoDate(params.to);
       let start: Date;
-      let end: Date; // inclusive
+      let end: Date;
       let periodText: string;
       if (rangeFrom || rangeTo) {
         start = (rangeFrom ?? rangeTo)!;
@@ -252,8 +245,6 @@ export async function buildReport(
         periodText = monthName;
       }
 
-      // Everybody in the scope (and department), or exactly the employees that were picked,
-      // from one department or several. Picked employees win over the department filter.
       const ids = parseEmployeeIds(params);
       const picked =
         ids.length > 0
@@ -320,7 +311,6 @@ export async function buildReport(
         );
       }
 
-      // Weekly off days and holidays, for every month the period touches.
       const resolvers = new Map<string, ReturnType<typeof makeDayTypeResolver>>();
       for (let d = start; d <= end; d = addDays(d, 1)) {
         const key = toIsoDate(d).slice(0, 7);
@@ -342,7 +332,6 @@ export async function buildReport(
         const days = byEmployee.get(person.id);
         const total = emptySalaryCounters();
         for (let d = start; d <= end; d = addDays(d, 1)) {
-          // days before the employee joined are not listed
           if (person.joiningDate && d < person.joiningDate) continue;
           const rec = days?.get(toIsoDate(d)) ?? null;
           const dayType = resolvers.get(toIsoDate(d).slice(0, 7))!(d);
@@ -360,7 +349,6 @@ export async function buildReport(
             dayStatusText(rec, dayType, label),
           ]);
         }
-        // the employee's total for the whole period
         subtotalRows.push(rows.length);
         rows.push([
           person.employeeCode,
@@ -425,7 +413,6 @@ export async function buildReport(
       };
     }
 
-    // ------------------------------------------------------------------- late
     case "late": {
       const records = await prisma.attendance.findMany({
         where: {
@@ -471,7 +458,6 @@ export async function buildReport(
       };
     }
 
-    // ----------------------------------------------------------------- absent
     case "absent": {
       const records = await prisma.attendance.findMany({
         where: {
@@ -509,7 +495,6 @@ export async function buildReport(
       };
     }
 
-    // --------------------------------------------------------------- overtime
     case "overtime": {
       const records = await prisma.attendance.findMany({
         where: {
@@ -576,7 +561,6 @@ export async function buildReport(
       };
     }
 
-    // ------------------------------------------------------------- department
     case "department": {
       const { start, end } = monthRange(period.year, period.month);
       const [records, headcount] = await Promise.all([
@@ -683,12 +667,10 @@ export async function buildReport(
       };
     }
 
-    // ---------------------------------------------------------------- history
     case "history": {
       if (!params.employee) {
         throw new ServiceError("Choose an employee for this report.");
       }
-      // the employee must be inside the person's scope
       const target = await prisma.employee.findFirst({
         where: { id: params.employee, ...employeeWhereFor(scope) },
         select: {
@@ -734,7 +716,6 @@ export async function buildReport(
       };
     }
 
-    // ----------------------------------------------------------------- leaves
     case "leaves": {
       const statuses = [
         "PENDING",

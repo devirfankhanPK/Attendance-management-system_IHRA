@@ -9,13 +9,9 @@ export const PERMISSIONS = {
   ATTENDANCE_VIEW_OWN: "attendance:view-own",
   ATTENDANCE_SETTINGS: "attendance:settings",
   ATTENDANCE_EDIT: "attendance:edit",
-  LEAVES_MANAGE: "leaves:manage", // HR: file on behalf of staff, see everything, cancel
-  LEAVES_VIEW: "leaves:view", // see every leave request and balance, read only
-  LEAVES_REQUEST: "leaves:request", // apply for own leave
-  // Approving leave is not a role permission: it follows the designation's approval level
-  // (DD, CEO, Chairman), see lib/leave/approval-routing.ts.
-  // Issuing NOC documents. Applying for a NOC needs no permission: any employee can. Deciding on
-  // one follows the approval level (DD, CEO), like leave. HR and Admin issue the document.
+  LEAVES_MANAGE: "leaves:manage",
+  LEAVES_VIEW: "leaves:view",
+  LEAVES_REQUEST: "leaves:request",
   NOC_ISSUE: "noc:issue",
   REPORTS_VIEW: "reports:view",
   REPORTS_EXPORT: "reports:export",
@@ -30,7 +26,6 @@ export function isPermission(value: string): value is Permission {
   return (ALL_PERMISSIONS as string[]).includes(value);
 }
 
-/** Labels for the Roles screen, grouped so the checkboxes are easy to read. */
 export const PERMISSION_GROUPS: {
   title: string;
   items: { key: Permission; label: string; hint?: string }[];
@@ -164,14 +159,11 @@ export const SYSTEM_ROLES: {
   },
 ];
 
-// Every role lands on /dashboard: managers see the organization dashboard,
-// employees see their own (MyDashboard).
 export function getHomePath(_permissions: string[]): string {
   void _permissions;
   return "/dashboard";
 }
 
-/** Who may upload NOC documents: HR and Admin (they have the leaves-manage right), or any role given noc:issue. */
 export function canIssueNoc(permissions: string[]): boolean {
   return (
     permissions.includes(PERMISSIONS.NOC_ISSUE) ||

@@ -1,9 +1,3 @@
-// Filters of the daily attendance page:
-//   ?date=YYYY-MM-DD                one day
-//   ?from=YYYY-MM-DD&to=YYYY-MM-DD  a date range
-//   ?month=YYYY-MM                  one month
-//   ?department=<id>  ?status=ABSENT  ?q=name, code or biometric id  ?page=2
-// Pure functions, safe to import from client components.
 import { monthParam, parseIsoDate, parseMonthParam, toIsoDate } from "./dates";
 import { monthPeriod, rangePeriod } from "./period";
 
@@ -11,11 +5,9 @@ export type DailyMode = "day" | "range" | "month";
 
 export type DailyRange = {
   mode: DailyMode;
-  /** first and last day, inclusive (UTC midnight) */
   start: Date;
   end: Date;
   label: string;
-  /** a range longer than a year was shortened to its last 366 days */
   clamped: boolean;
 };
 
@@ -58,11 +50,6 @@ const dayLabel = (d: Date) =>
     timeZone: "UTC",
   });
 
-/**
- * Which days the page shows. A from/to range wins over ?month=, which wins over ?date=.
- * With nothing valid in the URL it shows `fallback` (the latest day with attendance), or null
- * when there is no attendance at all.
- */
 export function resolveDailyRange(
   sp: DailyParams,
   fallback: Date | null,
@@ -85,7 +72,6 @@ export function resolveDailyRange(
   return { mode: "day", start: day, end: day, label: dayLabel(day), clamped: false };
 }
 
-/** The query string that reproduces the filters (used by pills, paging and previous/next day). */
 export function dailyQuery(
   range: DailyRange,
   extra: { department?: string; status?: DailyStatus; q?: string; page?: number },
